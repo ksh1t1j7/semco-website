@@ -217,6 +217,11 @@
       color: #525252;
       transition: color 0.55s ease, transform 0.55s ease;
     }
+    .manifesto-copy {
+      display:flex;flex-direction:column;align-items:center;gap:clamp(1.25rem,2.5vw,2.5rem);
+      width:100%;
+    }
+    .manifesto-copy .manifesto-line {margin:0;max-width:100%}
     .manifesto-line.lit {
       color: #ffffff;
     }
@@ -664,12 +669,12 @@
 
       <!-- SCROLLS 1–3: DARK GRID PROGRESSIVE MANIFESTO + RISING TELEMETRY BARS -->
       <section id="manifestoScroll" class="dark-grid-bg relative overflow-hidden border-b border-neutral-800 py-28 sm:py-36 min-h-[780px] flex flex-col justify-between">
-        <div class="max-w-[1200px] mx-auto px-5 sm:px-8 text-center my-auto relative z-10 space-y-8 sm:space-y-12">
+        <div class="manifesto-copy max-w-[1200px] mx-auto px-5 sm:px-8 text-center my-auto relative z-10">
           <p class="manifesto-line lit text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="0">
-            From quote to 3D design,
+            From initial quotation and 3D design
           </p>
           <p class="manifesto-line text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="1">
-            fabrication to commissioning,
+            through fabrication and commissioning,
           </p>
           <p class="manifesto-line text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="2">
             SEMCO builds the plants<br />that power process industries

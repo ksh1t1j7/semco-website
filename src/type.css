@@ -360,3 +360,8 @@ body:has(:is(#shortlistDrawer,#quoteModal):not(.hidden)){overflow:hidden}
 }
 
 #openShortlistBtn{min-height:44px;justify-content:center;flex-shrink:0}
+@media(max-width:36rem){
+  #pageButtons{width:100%;justify-content:space-between}
+  #pageButtons button{min-height:44px;min-width:44px}
+  #pageButtons .font-mono:not([aria-current]){display:none}
+}

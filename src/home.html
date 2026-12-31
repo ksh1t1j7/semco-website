@@ -1426,7 +1426,7 @@
       bar.classList.remove('hidden');
       document.getElementById('pageSummary').textContent = `Showing ${res.start + 1}–${res.end} of ${res.total}`;
       let html = `<button type="button" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 border border-hairline bg-paper text-xs font-medium text-ink disabled:opacity-35 hover:border-ink">Prev</button>`;
-      for (let p = 1; p <= res.totalPages; p++) html += `<button type="button" data-page="${p}" class="w-8 h-8 font-mono text-xs font-medium border ${p === res.page ? 'bg-ink text-paper border-ink' : 'bg-paper text-graphite border-hairline hover:border-ink'}">${p}</button>`;
+      for (let p = 1; p <= res.totalPages; p++) html += `<button type="button" data-page="${p}" ${p===res.page ? 'aria-current="page"' : ''} class="w-8 h-8 font-mono text-xs font-medium border ${p === res.page ? 'bg-ink text-paper border-ink' : 'bg-paper text-graphite border-hairline hover:border-ink'}">${p}</button>`;
       html += `<button type="button" data-page="${res.page + 1}" ${res.page >= res.totalPages ? 'disabled' : ''} class="px-3 py-1.5 border border-hairline bg-paper text-xs font-medium text-ink disabled:opacity-35 hover:border-ink">Next</button>`;
       btns.innerHTML = html;
       btns.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', () => {

@@ -21,6 +21,6 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "check": "npm run build && astryx doctor --built dist"
+    "check": "npm run build && node test-assistant.mjs && astryx doctor --built dist"
   }
 }

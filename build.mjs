@@ -78,6 +78,8 @@ write('content.css',read('src/content.css'))
 
 import {renderDetail} from './src/detail.mjs'
 cpSync('src/assistant.js','dist/assistant.js')
+import {train} from './src/catalogue.mjs'
+cpSync('src/catalogue.mjs','dist/catalogue.mjs')
 const knowledge=[]
 function addAnswers({title,description,category,href,file,path},content){
   const md=read('semco-data/'+file)
@@ -137,7 +139,9 @@ for(const p of pages){
   addAnswers(p,content)
   write(p.href,layout(p.seoTitle||p.title,content,p.description,p))
 }
-write('answers.json',JSON.stringify(knowledge))
+train(knowledge)
+const {hours,locations}=JSON.parse(read('semco-data/company.json'))
+write('answers.json',JSON.stringify({pages:knowledge,company:{hours,locations}}))
 
 const groups=Object.groupBy(pages,p=>p.category)
 const shortcuts=Object.keys(groups).map(key=>'<a href="#'+key.replaceAll(' ','-')+'">'+key+'</a>').join('')

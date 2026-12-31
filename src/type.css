@@ -336,7 +336,7 @@ body:has(:is(#shortlistDrawer,#quoteModal):not(.hidden)){overflow:hidden}
   #siteHeader #mobileMenu{overscroll-behavior:contain;max-height:calc(100dvh - 6.5rem)}
   #mobileMenu a,#equipmentFilters button,.project-filter button,.reading aside nav a{min-height:44px;display:flex;align-items:center}
   #mobileMenu a:last-child{justify-content:center}
-  #mobileMenuBtn,#openShortlistBtn{min-height:42px;min-width:42px}
+  #mobileMenuBtn{min-height:42px;min-width:42px}
   #mobileMenuBtn svg{margin:auto}
   body :is(input,select,textarea):not([type=checkbox]){font-size:16px}
 }
@@ -358,3 +358,5 @@ body:has(:is(#shortlistDrawer,#quoteModal):not(.hidden)){overflow:hidden}
   #semco-help #help-panel:not([hidden]){height:calc(100dvh - 2rem)}
   #help-panel header{padding-block:.45rem}
 }
+
+#openShortlistBtn{min-height:44px;justify-content:center;flex-shrink:0}

@@ -46,10 +46,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){(current||(!mobile.classList.contains('hidden')&&toggle))?.focus?.();close()}})
   window.addEventListener('hashchange',close)
   matchMedia('(max-width:72rem)').addEventListener('change',close)
-  if(!document.querySelector('#page-home')){
-    document.querySelector('#openShortlistBtn').onclick=()=>location.assign('index.html?shortlist#/equipment')
-    try{document.querySelector('#shortlistCount').textContent=JSON.parse(localStorage.getItem('semco_shortlist')||'[]').length}catch{}
-  }
   window.lucide?.createIcons()
   close()
 })()

@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEMCO — Interactive 3D Chemical Process Plant</title>
+  <link rel="stylesheet" href="utilities.css">
+  <script src="three.min.js"></script>
+  <link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="type.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0f12;
+      color: #f3f2ee;
+      font-family: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body .font-mono { font-family: inherit; letter-spacing: .015em; text-transform: none; }
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewport:active { cursor: grabbing; }
+    .hud-glass {
+      background: rgba(15, 17, 20, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .mode-btn.active {
+      background: #f97316;
+      color: #111111;
+      border-color: #f97316;
+      font-weight: 600;
+    }
+    .cam-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+    .pin-label {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    .pin-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #f97316;
+      margin: 2px auto 0;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.9);
+    }
+    .pin-stem {
+      width: 1px;
+      height: 16px;
+      background: rgba(249, 115, 22, 0.85);
+      margin: 0 auto;
+    }
+    body > .fixed:not(#labelsLayer){filter:grayscale(1)}
+  </style>
+<style>@media(max-width:760px){body>div.fixed.top-4.left-4{display:none}body>div.fixed.top-4.right-4{left:1rem;flex-wrap:wrap}}</style></head>
+<body>
+  <div id="viewport"></div>
+
+  <!-- 3D Projected Equipment Labels -->
+  <div id="labelsLayer" class="pointer-events-none fixed inset-0 z-10 overflow-hidden"></div>
+
+  <!-- Top Left HUD: Stage Badge + Title -->
+  <div class="model-title fixed top-4 left-4 z-20 flex flex-col gap-2 max-w-[340px]">
+    <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
+      <span id="stageBadge" class="px-2.5 py-1 bg-[#F97316] text-[#111111] font-semibold">3D-02 · 3D DESIGN</span>
+      <span class="px-2.5 py-1 hud-glass text-neutral-200">SEMCO Process Plant</span>
+    </div>
+    <div class="hud-glass px-3.5 py-2.5 hidden sm:block">
+      <div class="text-sm font-semibold tracking-tight text-white">Turnkey Chemical &amp; Evaporator Complex</div>
+      <div class="mt-0.5 font-mono text-[10px] text-neutral-400">Procedural PBR WebGL Model · SS-316L / Structural Steel</div>
+    </div>
+  </div>
+
+  <!-- Top Right HUD: Utility Actions -->
+  <div class="fixed top-4 right-4 z-20 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
+    <button type="button" id="toggleLabelsBtn" class="hud-glass px-3 py-1.5 text-neutral-200 hover:bg-white/10 transition-colors">
+      Labels: ON
+    </button>
+    <button type="button" id="toggleOrbitBtn" class="hud-glass px-3 py-1.5 text-neutral-200 hover:bg-white/10 transition-colors">
+      Orbit: ON
+    </button>
+    <button type="button" id="resetCamBtn" class="hud-glass px-3 py-1.5 text-neutral-200 hover:bg-white/10 transition-colors hidden sm:inline-flex">
+      Reset
+    </button>
+    <button type="button" id="snapshotBtn" class="px-3 py-1.5 bg-white text-[#111111] font-semibold hover:bg-[#F97316] hover:text-white transition-colors">
+      Snapshot
+    </button>
+  </div>
+
+  <!-- Right Inspector Card (Shown on Equipment Selection) -->
+  <div id="infoCard" class="hidden fixed right-4 top-16 z-20 w-[260px] hud-glass p-4">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="infoTag" class="font-mono text-[10px] uppercase tracking-widest text-[#F97316]">C-101 / C-102</div>
+        <h3 id="infoTitle" class="mt-1 text-sm font-semibold text-white">Distillation Columns</h3>
+      </div>
+      <button type="button" id="closeInfoBtn" class="text-neutral-400 hover:text-white text-sm leading-none px-1">&times;</button>
+    </div>
+    <p id="infoDesc" class="mt-2 text-xs text-neutral-300 leading-relaxed"></p>
+    <div class="mt-3 pt-2.5 border-t border-white/10 grid grid-cols-2 gap-2 font-mono text-[10px]">
+      <div>
+        <div class="text-neutral-500 uppercase">Material</div>
+        <div id="infoMoc" class="text-neutral-100 mt-0.5">SS-316L</div>
+      </div>
+      <div>
+        <div class="text-neutral-500 uppercase">Design Spec</div>
+        <div id="infoSpec" class="text-neutral-100 mt-0.5">FV / 6 bar(g)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Bar -->
+  <div class="fixed bottom-4 left-4 right-4 z-20 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 pointer-events-none">
+    <!-- Left: Workflow Render Modes -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 hud-glass p-1.5">
+      <button type="button" data-mode="quote" class="mode-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">
+        Q-01 Blueprint
+      </button>
+      <button type="button" data-mode="design" class="mode-btn active px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">
+        3D-02 Realistic
+      </button>
+      <button type="button" data-mode="approval" class="mode-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">
+        A-03 Flow X-Ray
+      </button>
+      <button type="button" data-mode="complete" class="mode-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">
+        C-04 Golden Hour
+      </button>
+    </div>
+
+    <!-- Right: Camera Views -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 hud-glass p-1.5">
+      <span class="px-2 font-mono text-[10px] uppercase tracking-widest text-neutral-500 hidden sm:inline">View</span>
+      <button type="button" data-cam="overview" class="cam-btn active px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">Overview</button>
+      <button type="button" data-cam="columns" class="cam-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">Columns</button>
+      <button type="button" data-cam="evap" class="cam-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">MEE Train</button>
+      <button type="button" data-cam="tanks" class="cam-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">Tank Farm</button>
+      <button type="button" data-cam="rack" class="cam-btn px-2.5 py-1.5 border border-transparent font-mono text-[10px] uppercase tracking-wider text-neutral-300 hover:text-white transition-colors">Pipe Rack</button>
+    </div>
+  </div>
+
+  <!-- Subtle bottom-center hint -->
+  <div class="hidden xl:block pointer-events-none fixed bottom-[62px] left-1/2 -translate-x-1/2 z-10 font-mono text-[10px] uppercase tracking-widest text-neutral-400/80">
+    Drag to Orbit · Scroll to Zoom · Click Equipment to Inspect
+  </div>
+
+  <script>
+  (function () {
+    const container = document.getElementById('viewport');
+    const labelsLayer = document.getElementById('labelsLayer');
+    const stageBadge = document.getElementById('stageBadge');
+
+    // ---------------- RENDERER & SCENE ----------------
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11151a);
+    scene.fog = new THREE.FogExp2(0x11151a, 0.0145);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
+
+    // ---------------- PROCEDURAL ENVIRONMENT MAP (Realistic metal reflections) ----------------
+    function createStudioEnv(topHex, midHex, botHex, sunHex) {
+      const envScene = new THREE.Scene();
+      const skyGeo = new THREE.SphereGeometry(50, 32, 16);
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 512;
+      skyCanvas.height = 256;
+      const ctx = skyCanvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, topHex);
+      grad.addColorStop(0.45, midHex);
+      grad.addColorStop(0.55, '#475569');
+      grad.addColorStop(1.0, botHex);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Soft studio/sky highlights for realistic specular bands on steel vessels
+      ctx.fillStyle = sunHex;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(360, 82, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(40, 52, 140, 22);
+      ctx.fillRect(210, 44, 100, 18);
+      ctx.globalAlpha = 1.0;
+
+      const tex = new THREE.CanvasTexture(skyCanvas);
+      tex.encoding = THREE.sRGBEncoding;
+      const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      tex.dispose();
+      return rt.texture;
+    }
+
+    const envDay = createStudioEnv('#1e3a5f', '#7fa1c3', '#1f242b', '#fff4d6');
+    const envGolden = createStudioEnv('#1b2238', '#d97742', '#1a1816', '#ffd29d');
+    scene.environment = envDay;
+
+    // ---------------- PROCEDURAL TEXTURES ----------------
+    function makeConcreteTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#4e545c';
+      g.fillRect(0, 0, 512, 512);
+      // Subtle aggregate speckles
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const v = 64 + Math.floor(Math.random() * 34);
+        g.fillStyle = `rgba(${v},${v + 2},${v + 4},0.35)`;
+        g.fillRect(x, y, 2, 2);
+      }
+      // Expansion joints
+      g.strokeStyle = 'rgba(25,28,32,0.55)';
+      g.lineWidth = 3;
+      for (let p = 0; p <= 512; p += 128) {
+        g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(4, 3);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function makeBrushedMetalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#cbd5e1';
+      g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y++) {
+        const a = (Math.random() - 0.5) * 0.16;
+        g.fillStyle = a > 0 ? `rgba(255,255,255,${a})` : `rgba(30,41,59,${-a})`;
+        g.fillRect(0, y, 256, 1);
+      }
+      // Subtle horizontal weld seams
+      g.fillStyle = 'rgba(71,85,105,0.28)';
+      g.fillRect(0, 64, 256, 2);
+      g.fillRect(0, 128, 256, 2);
+      g.fillRect(0, 192, 256, 2);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function makeCorrugatedTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      for (let x = 0; x < 256; x += 8) {
+        g.fillStyle = '#cfd5dc';
+        g.fillRect(x, 0, 4, 256);
+        g.fillStyle = '#9aa3ae';
+        g.fillRect(x + 4, 0, 4, 256);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 1);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    const concreteTex = makeConcreteTexture();
+    const brushedTex = makeBrushedMetalTexture();
+    const corrugatedTex = makeCorrugatedTexture();
+
+    // ---------------- MATERIALS LIBRARY ----------------
+    const mats = {
+      concrete: new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.9, metalness: 0.04 }),
+      concreteDark: new THREE.MeshStandardMaterial({ color: 0x353b42, roughness: 0.92, metalness: 0.05 }),
+      asphalt: new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.94, metalness: 0.04 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0xc9d2dc, map: brushedTex, metalness: 0.88, roughness: 0.25 }),
+      steelDark: new THREE.MeshStandardMaterial({ color: 0x2d343d, metalness: 0.65, roughness: 0.48 }),
+      aluminum: new THREE.MeshStandardMaterial({ color: 0xdce2e8, metalness: 0.78, roughness: 0.32 }),
+      tankPaint: new THREE.MeshStandardMaterial({ color: 0xe6e7e9, metalness: 0.32, roughness: 0.42 }),
+      pipeBlue: new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.45, roughness: 0.36 }),
+      pipeGreen: new THREE.MeshStandardMaterial({ color: 0x15803d, metalness: 0.42, roughness: 0.38 }),
+      orange: new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.28, roughness: 0.38 }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.24, roughness: 0.42 }),
+      siding: new THREE.MeshStandardMaterial({ map: corrugatedTex, color: 0xbfc6cf, metalness: 0.45, roughness: 0.5 }),
+      glassGlow: new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.15, metalness: 0.2 }),
+      beacon: new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.6, roughness: 0.2 }),
+      grating: new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.55 }),
+    };
+
+    const allPbrMaterials = Object.values(mats);
+    const origMatProps = new Map();
+    allPbrMaterials.forEach(m => origMatProps.set(m, {
+      wireframe: m.wireframe,
+      transparent: m.transparent,
+      opacity: m.opacity,
+      color: m.color.clone(),
+      emissive: m.emissive ? m.emissive.clone() : null,
+      emissiveIntensity: m.emissiveIntensity || 0
+    }));
+
+    // ---------------- LIGHTING ----------------
+    const hemiLight = new THREE.HemisphereLight(0xbcd4f0, 0x22262c, 0.75);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.9);
+    sunLight.position.set(22, 30, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 85;
+    const sd = 24;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0x7ca7d9, 0.65);
+    fillLight.position.set(-18, 12, -16);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.PointLight(0xf97316, 0.0, 28);
+    rimLight.position.set(-4, 9, 4);
+    scene.add(rimLight);
+
+    // Warm industrial deck lights (brighter in Golden Hour mode)
+    const deckLights = [];
+    function addDeckLight(x, y, z, color, intensity, dist) {
+      const l = new THREE.PointLight(color, intensity, dist);
+      l.position.set(x, y, z);
+      scene.add(l);
+      deckLights.push({ light: l, base: intensity });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), mats.beacon);
+      bulb.position.set(x, y, z);
+      scene.add(bulb);
+    }
+
+    // ---------------- HELPERS ----------------
+    const clickableGroups = [];
+    const flowPaths = [];
+    const labelAnchors = [];
+
+    function tagGroup(group, meta) {
+      group.userData = meta;
+      group.traverse(child => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData = meta;
+        }
+      });
+      clickableGroups.push(group);
+      if (meta.anchor) {
+        labelAnchors.push({ pos: meta.anchor.clone(), label: meta.label, tag: meta.tag, meta });
+      }
+      return group;
+    }
+
+    function addCylinder(parent, rTop, rBot, h, seg, mat, x, y, z, rx=0, ry=0, rz=0) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, seg), mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    }
+
+    function addBox(parent, w, h, d, mat, x, y, z, rx=0, ry=0, rz=0) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    }
+
+    function addPipePath(parent, pts, radius, mat, animateFlow = true, flowColor = 0xf97316) {
+      const vectors = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.08);
+      const geo = new THREE.TubeGeometry(curve, Math.max(24, pts.length * 10), radius, 12, false);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+
+      // Flanges at corners / ends
+      const flangeGeo = new THREE.CylinderGeometry(radius * 1.65, radius * 1.65, 0.09, 14);
+      [0.02, 0.5, 0.98].forEach(t => {
+        const pos = curve.getPoint(t);
+        const tan = curve.getTangent(t);
+        const flange = new THREE.Mesh(flangeGeo, mats.steelDark);
+        flange.position.copy(pos);
+        flange.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+        parent.add(flange);
+      });
+
+      if (animateFlow) {
+        const beadGeo = new THREE.SphereGeometry(radius * 1.35, 10, 10);
+        const beadMat = new THREE.MeshBasicMaterial({ color: flowColor });
+        for (let i = 0; i < 3; i++) {
+          const bead = new THREE.Mesh(beadGeo, beadMat);
+          scene.add(bead);
+          flowPaths.push({ curve, mesh: bead, offset: i / 3, speed: 0.14 + Math.random() * 0.05 });
+        }
+      }
+      return mesh;
+    }
+
+    function addRailingCircle(parent, radius, y, mat) {
+      const top = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.032, 8, 32), mat);
+      top.rotation.x = Math.PI / 2;
+      top.position.y = y + 0.65;
+      parent.add(top);
+
+      const mid = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.024, 8, 32), mat);
+      mid.rotation.x = Math.PI / 2;
+      mid.position.y = y + 0.34;
+      parent.add(mid);
+
+      const posts = 12;
+      for (let i = 0; i < posts; i++) {
+        const a = (i / posts) * Math.PI * 2;
+        addCylinder(parent, 0.028, 0.028, 0.68, 6, mat, Math.cos(a) * radius, y + 0.34, Math.sin(a) * radius);
+      }
+    }
+
+    function addLadder(parent, x, z, h, rotY = 0) {
+      const lad = new THREE.Group();
+      lad.position.set(x, 0, z);
+      lad.rotation.y = rotY;
+      addCylinder(lad, 0.028, 0.028, h, 6, mats.yellow, -0.2, h / 2, 0);
+      addCylinder(lad, 0.028, 0.028, h, 6, mats.yellow, 0.2, h / 2, 0);
+      const rungs = Math.floor(h / 0.38);
+      for (let i = 1; i <= rungs; i++) {
+        addCylinder(lad, 0.018, 0.018, 0.4, 6, mats.yellow, 0, i * 0.38, 0, 0, 0, Math.PI / 2);
+      }
+      // Safety cage hoops near top
+      for (let y = 2.4; y < h; y += 0.9) {
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.018, 6, 16, Math.PI * 1.15), mats.yellow);
+        hoop.rotation.x = Math.PI / 2;
+        hoop.rotation.z = -Math.PI * 0.075;
+        hoop.position.set(0, y, 0.28);
+        lad.add(hoop);
+      }
+      parent.add(lad);
+    }
+
+    function addValve(parent, x, y, z) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      addCylinder(g, 0.14, 0.14, 0.22, 10, mats.steelDark, 0, 0, 0, 0, 0, Math.PI / 2);
+      addCylinder(g, 0.035, 0.035, 0.26, 8, mats.steel, 0, 0.16, 0);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.024, 8, 16), mats.orange);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.y = 0.29;
+      g.add(wheel);
+      parent.add(g);
+    }
+
+    // ---------------- GROUND & SITE ----------------
+    const groundGrid = new THREE.GridHelper(110, 55, 0x2a313b, 0x1b2027);
+    groundGrid.position.y = -0.02;
+    scene.add(groundGrid);
+
+    const asphaltFloor = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), mats.asphalt);
+    asphaltFloor.rotation.x = -Math.PI / 2;
+    asphaltFloor.position.y = -0.04;
+    asphaltFloor.receiveShadow = true;
+    scene.add(asphaltFloor);
+
+    // Main concrete process pad
+    const mainPad = addBox(scene, 28, 0.34, 17, mats.concrete, -1, 0.17, 0);
+    mainPad.receiveShadow = true;
+    // Orange safety perimeter curb stripe
+    addBox(scene, 28.1, 0.06, 0.16, mats.yellow, -1, 0.36, 8.42);
+    addBox(scene, 28.1, 0.06, 0.16, mats.yellow, -1, 0.36, -8.42);
+    addBox(scene, 0.16, 0.06, 17.1, mats.yellow, -14.92, 0.36, 0);
+    addBox(scene, 0.16, 0.06, 17.1, mats.yellow, 12.92, 0.36, 0);
+
+    // Perimeter service road stripe
+    addBox(scene, 36, 0.02, 0.18, mats.yellow, 0, 0.01, 11.4);
+
+    // ---------------- 1. STRUCTURAL STEEL PROCESS BAY ----------------
+    const bayGroup = new THREE.Group();
+    const bx = -7.2, bz = -0.8;
+    const colXs = [-11.5, -7.2, -2.9];
+    const colZs = [-4.6, 0.2, 3.6];
+    const deckYs = [3.6, 7.0, 10.2];
+
+    colXs.forEach(x => {
+      colZs.forEach(z => {
+        addBox(bayGroup, 0.24, 10.4, 0.24, mats.steelDark, x, 5.4, z);
+        // Baseplate
+        addBox(bayGroup, 0.56, 0.12, 0.56, mats.steelDark, x, 0.4, z);
+      });
+    });
+
+    deckYs.forEach((y, idx) => {
+      // Deck perimeter beams
+      addBox(bayGroup, 8.85, 0.22, 0.22, mats.steelDark, -7.2, y, -4.6);
+      addBox(bayGroup, 8.85, 0.22, 0.22, mats.steelDark, -7.2, y, 3.6);
+      addBox(bayGroup, 0.22, 0.22, 8.45, mats.steelDark, -11.5, y, -0.5);
+      addBox(bayGroup, 0.22, 0.22, 8.45, mats.steelDark, -2.9, y, -0.5);
+      // Grated steel floor slab (cut back on top deck for columns)
+      if (idx < 2) {
+        addBox(bayGroup, 8.6, 0.1, 8.2, mats.grating, -7.2, y + 0.06, -0.5);
+      } else {
+        addBox(bayGroup, 8.6, 0.1, 3.6, mats.grating, -7.2, y + 0.06, -2.8);
+      }
+      // Yellow safety handrails along front/back edges
+      [3.6, -4.6].forEach(rz => {
+        addCylinder(bayGroup, 0.032, 0.032, 8.6, 6, mats.yellow, -7.2, y + 0.78, rz, 0, 0, Math.PI / 2);
+        addCylinder(bayGroup, 0.024, 0.024, 8.6, 6, mats.yellow, -7.2, y + 0.42, rz, 0, 0, Math.PI / 2);
+      });
+    });
+
+    // Diagonal cross-bracing on outer bays
+    function addBrace(x1,y1,z1, x2,y2,z2) {
+      const a = new THREE.Vector3(x1,y1,z1), b = new THREE.Vector3(x2,y2,z2);
+      const dist = a.distanceTo(b);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, dist, 6), mats.steelDark);
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      bayGroup.add(mesh);
+    }
+    addBrace(-11.5, 0.4, 3.6, -7.2, 3.6, 3.6);
+    addBrace(-7.2, 0.4, 3.6, -11.5, 3.6, 3.6);
+    addBrace(-11.5, 3.6, -4.6, -7.2, 7.0, -4.6);
+    addBrace(-7.2, 3.6, -4.6, -11.5, 7.0, -4.6);
+    addBrace(-2.9, 0.4, -4.6, -2.9, 3.6, 0.2);
+
+    scene.add(bayGroup);
+
+    // ---------------- 2. DISTILLATION COLUMNS (C-101 & C-102) ----------------
+    const columnsGroup = new THREE.Group();
+
+    function buildColumn(x, z, r, h, accentY) {
+      const col = new THREE.Group();
+      col.position.set(x, 0.34, z);
+      // Concrete skirt / pedestal
+      addCylinder(col, r * 1.18, r * 1.25, 0.7, 24, mats.concreteDark, 0, 0.35, 0);
+      // Main SS-316L shell
+      addCylinder(col, r, r, h, 32, mats.steel, 0, 0.7 + h / 2, 0);
+      // Top & bottom torispherical domes
+      const topDome = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), mats.steel);
+      topDome.scale.set(1, 0.58, 1);
+      topDome.position.y = 0.7 + h;
+      col.add(topDome);
+
+      // Bolted flange rings & manways
+      for (let fy = 2.6; fy < h; fy += 2.6) {
+        addCylinder(col, r + 0.12, r + 0.12, 0.12, 32, mats.steelDark, 0, fy, 0);
+      }
+      // Manway nozzle hatch
+      addCylinder(col, 0.26, 0.26, 0.36, 16, mats.steel, 0, 2.1, r + 0.12, Math.PI / 2, 0, 0);
+      addCylinder(col, 0.32, 0.32, 0.08, 16, mats.steelDark, 0, 2.1, r + 0.3, Math.PI / 2, 0, 0);
+
+      // Signature SEMCO orange thermal band
+      addCylinder(col, r + 0.035, r + 0.035, 0.45, 32, mats.orange, 0, accentY, 0);
+
+      // Two circular inspection platforms with yellow handrails
+      [h * 0.48, h * 0.82].forEach(py => {
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.68, r + 0.68, 0.1, 28), mats.grating);
+        ring.position.y = py;
+        col.add(ring);
+        const railGroup = new THREE.Group();
+        railGroup.position.y = py;
+        addRailingCircle(railGroup, r + 0.64, 0, mats.yellow);
+        col.add(railGroup);
+      });
+
+      // Vertical caged safety ladder
+      addLadder(col, r + 0.34, 0, h * 0.86, Math.PI / 2);
+
+      return col;
+    }
+
+    columnsGroup.add(buildColumn(-9.3, 1.5, 0.92, 13.8, 10.6));
+    columnsGroup.add(buildColumn(-6.2, 1.7, 0.72, 11.4, 8.2));
+
+    // Overhead vapor crossover pipe between C-101 and C-102
+    addPipePath(columnsGroup, [
+      [-9.3, 15.1, 1.5],
+      [-9.3, 15.7, 1.5],
+      [-6.2, 15.7, 1.7],
+      [-6.2, 12.6, 1.7]
+    ], 0.18, mats.aluminum, true, 0xf97316);
+
+    scene.add(tagGroup(columnsGroup, {
+      tag: 'C-101 / C-102',
+      label: 'Distillation Columns',
+      desc: 'Structured-packing & bubble-cap fractional distillation columns with overhead vapor condensers, inspection decks, and reflux loops.',
+      moc: 'SS-316L Clad',
+      spec: 'FV to 6 bar(g) · 14.5 m',
+      anchor: new THREE.Vector3(-9.3, 15.8, 1.5)
+    }));
+
+    // ---------------- 3. MULTI-EFFECT EVAPORATOR TRAIN (E-201 to E-203) ----------------
+    const evapGroup = new THREE.Group();
+    [-10.2, -7.8, -5.4].forEach((ex, i) => {
+      const h = 5.4 - i * 0.35;
+      // Calandria vertical shell
+      addCylinder(evapGroup, 0.56, 0.56, h, 24, mats.steel, ex, 0.34 + 2.2 + h / 2, -2.5);
+      // Conical bottom separator
+      addCylinder(evapGroup, 0.56, 0.18, 0.95, 24, mats.steel, ex, 0.34 + 1.75, -2.5);
+      // Top vapor dome
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mats.steel);
+      cap.scale.set(1, 0.55, 1);
+      cap.position.set(ex, 0.34 + 2.2 + h, -2.5);
+      evapGroup.add(cap);
+      // Steel skirt supports
+      addCylinder(evapGroup, 0.08, 0.08, 2.2, 8, mats.steelDark, ex - 0.35, 1.44, -2.2);
+      addCylinder(evapGroup, 0.08, 0.08, 2.2, 8, mats.steelDark, ex + 0.35, 1.44, -2.8);
+      // Orange instrumentation band
+      addCylinder(evapGroup, 0.59, 0.59, 0.24, 24, mats.orange, ex, 0.34 + 2.2 + h * 0.65, -2.5);
+    });
+
+    // Vapor ducts linking Effect 1 → 2 → 3
+    addPipePath(evapGroup, [[-10.2, 8.1, -2.5], [-10.2, 8.6, -2.5], [-7.8, 8.6, -2.5], [-7.8, 7.6, -2.5]], 0.14, mats.aluminum, true, 0x38bdf8);
+    addPipePath(evapGroup, [[-7.8, 7.75, -2.5], [-7.8, 8.2, -2.5], [-5.4, 8.2, -2.5], [-5.4, 7.2, -2.5]], 0.14, mats.aluminum, true, 0x38bdf8);
+
+    scene.add(tagGroup(evapGroup, {
+      tag: 'E-201 · E-203',
+      label: 'MEE Evaporator Train',
+      desc: 'Triple-effect falling film evaporator skid engineered for high steam economy, minimal residence time, and Zero Liquid Discharge (ZLD) duty.',
+      moc: 'SS-316L / Duplex',
+      spec: '15–40 KL/day ZLD',
+      anchor: new THREE.Vector3(-7.8, 9.2, -2.5)
+    }));
+
+    // ---------------- 4. AGITATED CHEMICAL REACTORS (R-101 & R-102) ----------------
+    const reactorGroup = new THREE.Group();
+    [-4.3, -1.6].forEach((rx, idx) => {
+      const rg = new THREE.Group();
+      rg.position.set(rx, 0.34, 5.4);
+      // Support legs
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        addCylinder(rg, 0.08, 0.08, 1.4, 8, mats.steelDark, Math.cos(a) * 0.72, 0.7, Math.sin(a) * 0.72);
+      }
+      // Jacketed vessel body
+      addCylinder(rg, 0.88, 0.88, 2.5, 28, mats.steel, 0, 2.45, 0);
+      addCylinder(rg, 0.92, 0.92, 1.5, 28, idx === 0 ? mats.aluminum : mats.steel, 0, 2.2, 0);
+      // Dished heads
+      const botH = new THREE.Mesh(new THREE.SphereGeometry(0.88, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mats.steel);
+      botH.scale.set(1, 0.45, 1); botH.position.y = 1.2; rg.add(botH);
+      const topH = new THREE.Mesh(new THREE.SphereGeometry(0.88, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), mats.steel);
+      topH.scale.set(1, 0.45, 1); topH.position.y = 3.7; rg.add(topH);
+      // Agitator drive & gearbox motor on top
+      addCylinder(rg, 0.2, 0.28, 0.55, 12, mats.steelDark, 0, 4.35, 0);
+      addCylinder(rg, 0.26, 0.26, 0.65, 14, mats.pipeBlue, 0, 4.9, 0);
+      // Sight glass nozzle
+      addCylinder(rg, 0.14, 0.14, 0.25, 12, mats.glassGlow, 0.62, 3.1, 0.62, Math.PI / 2, 0, -Math.PI / 4);
+      reactorGroup.add(rg);
+    });
+
+    scene.add(tagGroup(reactorGroup, {
+      tag: 'R-101 / R-102',
+      label: 'Jacketed Reactors',
+      desc: 'Batch & continuous agitated reactors with limpet coils, mechanical seals, and automated dosing manifolds for specialty surfactants and esters.',
+      moc: 'SS-316L / MS Jacket',
+      spec: '10 KL · 12 bar(g)',
+      anchor: new THREE.Vector3(-2.95, 6.2, 5.4)
+    }));
+
+    // ---------------- 5. SHELL & TUBE HEAT EXCHANGERS ----------------
+    const hxGroup = new THREE.Group();
+    function addHeatExchanger(x, y, z) {
+      const hg = new THREE.Group();
+      hg.position.set(x, y, z);
+      // Concrete/steel saddles
+      addBox(hg, 0.24, 0.9, 1.0, mats.concreteDark, -0.95, -0.45, 0);
+      addBox(hg, 0.24, 0.9, 1.0, mats.concreteDark, 0.95, -0.45, 0);
+      // Main shell
+      addCylinder(hg, 0.42, 0.42, 3.0, 24, mats.steel, 0, 0.15, 0, 0, 0, Math.PI / 2);
+      // Bolted flange channel ends
+      addCylinder(hg, 0.49, 0.49, 0.14, 24, mats.steelDark, -1.5, 0.15, 0, 0, 0, Math.PI / 2);
+      addCylinder(hg, 0.49, 0.49, 0.14, 24, mats.steelDark, 1.5, 0.15, 0, 0, 0, Math.PI / 2);
+      // Top nozzles
+      addCylinder(hg, 0.12, 0.12, 0.45, 12, mats.orange, -0.95, 0.65, 0);
+      addCylinder(hg, 0.12, 0.12, 0.45, 12, mats.pipeBlue, 0.95, 0.65, 0);
+      hxGroup.add(hg);
+    }
+    addHeatExchanger(-9.2, 1.24, 5.4);
+    addHeatExchanger(-9.2, 2.55, 5.4);
+    scene.add(hxGroup);
+
+    // ---------------- 6. ELEVATED MULTI-TIER PIPE RACK ----------------
+    const rackGroup = new THREE.Group();
+    for (let rx = -2.2; rx <= 5.4; rx += 2.5) {
+      // Portal bents
+      addBox(rackGroup, 0.2, 5.2, 0.2, mats.steelDark, rx, 2.94, -1.6);
+      addBox(rackGroup, 0.2, 5.2, 0.2, mats.steelDark, rx, 2.94, 1.4);
+      addBox(rackGroup, 0.2, 0.2, 3.2, mats.steelDark, rx, 3.8, -0.1);
+      addBox(rackGroup, 0.2, 0.2, 3.2, mats.steelDark, rx, 5.2, -0.1);
+    }
+
+    // Parallel process, steam, cooling water, and transfer lines
+    addPipePath(rackGroup, [[-6.2, 5.38, 1.0], [5.8, 5.38, 1.0], [7.2, 5.38, 1.0], [7.2, 1.2, 2.6]], 0.14, mats.aluminum, true, 0xf97316);
+    addPipePath(rackGroup, [[-5.4, 5.38, 0.2], [6.6, 5.38, 0.2], [6.6, 1.2, -2.5]], 0.12, mats.pipeBlue, true, 0x38bdf8);
+    addPipePath(rackGroup, [[-6.0, 3.98, -0.6], [6.2, 3.98, -0.6], [7.8, 3.98, -0.6]], 0.11, mats.pipeGreen, true, 0x4ade80);
+    addPipePath(rackGroup, [[-4.3, 3.98, -1.2], [6.8, 3.98, -1.2], [6.8, 2.2, -3.2]], 0.1, mats.orange, false);
+
+    // Orange handwheel valves along the rack
+    addValve(rackGroup, 1.5, 5.38, 1.0);
+    addValve(rackGroup, 3.0, 5.38, 0.2);
+    addValve(rackGroup, 2.0, 3.98, -0.6);
+
+    scene.add(tagGroup(rackGroup, {
+      tag: 'PR-100',
+      label: 'Utility Pipe Rack',
+      desc: 'Multi-tier insulated pipe bridge routing process feed, reflux, steam headers, and chilled water lines with accessible valve stations.',
+      moc: 'CS / SS-304 Cladding',
+      spec: 'ASME B31.3 Routed',
+      anchor: new THREE.Vector3(1.8, 6.2, 0.2)
+    }));
+
+    // ---------------- 7. TRANSFER PUMPS (P-101 to P-104) ----------------
+    [-1.0, 0.7, 2.4, 4.1].forEach(px => {
+      const pg = new THREE.Group();
+      pg.position.set(px, 0.34, 2.5);
+      addBox(pg, 0.75, 0.22, 1.2, mats.concreteDark, 0, 0.11, 0);
+      addCylinder(pg, 0.2, 0.2, 0.42, 14, mats.pipeBlue, 0, 0.42, -0.25, Math.PI / 2, 0, 0);
+      addCylinder(pg, 0.24, 0.24, 0.2, 14, mats.orange, 0, 0.42, 0.22, Math.PI / 2, 0, 0);
+      addCylinder(pg, 0.08, 0.08, 0.45, 10, mats.steel, 0, 0.72, 0.22);
+      scene.add(pg);
+    });
+
+    // ---------------- 8. STORAGE TANK FARM (T-301 to T-304) ----------------
+    const tankGroup = new THREE.Group();
+    // Concrete containment bund wall
+    addBox(tankGroup, 9.6, 0.9, 0.28, mats.concreteDark, 7.6, 0.79, -6.9);
+    addBox(tankGroup, 9.6, 0.9, 0.28, mats.concreteDark, 7.6, 0.79, 2.5);
+    addBox(tankGroup, 0.28, 0.9, 9.6, mats.concreteDark, 2.94, 0.79, -2.2);
+    addBox(tankGroup, 0.28, 0.9, 9.6, mats.concreteDark, 12.26, 0.79, -2.2);
+
+    const tankSpecs = [
+      { x: 5.5, z: -4.2, r: 1.75, h: 5.2 },
+      { x: 9.7, z: -4.2, r: 1.75, h: 5.2 },
+      { x: 5.5, z: 0.0, r: 1.5, h: 4.3 },
+      { x: 9.7, z: 0.0, r: 1.5, h: 4.3 }
+    ];
+    tankSpecs.forEach((tk, idx) => {
+      addCylinder(tankGroup, tk.r, tk.r, tk.h, 32, mats.tankPaint, tk.x, 0.34 + tk.h / 2, tk.z);
+      // Conical roof
+      addCylinder(tankGroup, 0.12, tk.r + 0.08, 0.78, 32, mats.aluminum, tk.x, 0.34 + tk.h + 0.39, tk.z);
+      // Top safety railing
+      const rg = new THREE.Group();
+      rg.position.set(tk.x, 0.34 + tk.h, tk.z);
+      addRailingCircle(rg, tk.r - 0.08, 0, mats.yellow);
+      tankGroup.add(rg);
+      // Color ID stripe
+      addCylinder(tankGroup, tk.r + 0.025, tk.r + 0.025, 0.32, 32, idx < 2 ? mats.orange : mats.pipeBlue, tk.x, 0.34 + tk.h * 0.72, tk.z);
+      // Tank access ladder
+      addLadder(tankGroup, tk.x + tk.r + 0.2, tk.z, tk.h + 0.4, Math.PI / 2);
+    });
+
+    scene.add(tagGroup(tankGroup, {
+      tag: 'T-301 · T-304',
+      label: 'Storage Tank Farm',
+      desc: 'Bulk raw-material & finished-product vertical storage tanks inside an RCC containment bund with breather valves and level radar transmitters.',
+      moc: 'CS / SS-304 Lined',
+      spec: '4 × 100–250 KL',
+      anchor: new THREE.Vector3(7.6, 7.2, -4.2)
+    }));
+
+    // ---------------- 9. CONTROL ROOM / UTILITY BUILDING ----------------
+    const ctrlGroup = new THREE.Group();
+    addBox(ctrlGroup, 5.4, 3.0, 3.6, mats.siding, 8.2, 1.84, 5.5);
+    addBox(ctrlGroup, 5.7, 0.26, 3.9, mats.steelDark, 8.2, 3.45, 5.5);
+    // Glowing control room window strip
+    addBox(ctrlGroup, 3.8, 0.95, 0.08, mats.glassGlow, 8.2, 2.25, 7.31);
+    // Rooftop HVAC condensers
+    addBox(ctrlGroup, 1.2, 0.65, 1.0, mats.aluminum, 6.8, 3.9, 5.4);
+    addBox(ctrlGroup, 1.2, 0.65, 1.0, mats.aluminum, 9.2, 3.9, 5.4);
+    // Door
+    addBox(ctrlGroup, 0.95, 1.9, 0.08, mats.orange, 5.48, 1.29, 6.1, 0, Math.PI / 2, 0);
+
+    scene.add(tagGroup(ctrlGroup, {
+      tag: 'MCC-01',
+      label: 'Control & MCC Room',
+      desc: 'Centralized PLC / SCADA control room, variable frequency drives (VFDs), and motor control panels with positive-pressure HVAC.',
+      moc: 'Insulated PEB Shed',
+      spec: 'IP-54 Automation',
+      anchor: new THREE.Vector3(8.2, 4.7, 5.5)
+    }));
+
+    // ---------------- 10. COOLING TOWER & VENT STACK WITH STEAM ----------------
+    const ventGroup = new THREE.Group();
+    addBox(ventGroup, 3.2, 3.2, 3.0, mats.steelDark, -12.6, 1.94, -5.8);
+    addCylinder(ventGroup, 0.95, 1.1, 0.75, 24, mats.aluminum, -12.6, 3.9, -5.8);
+    // Tall stainless vent stack
+    addCylinder(ventGroup, 0.28, 0.38, 11.2, 20, mats.steel, -13.6, 5.9, 3.2);
+    addCylinder(ventGroup, 0.34, 0.34, 0.6, 20, mats.orange, -13.6, 10.6, 3.2);
+    scene.add(ventGroup);
+
+    // Industrial deck beacon lights
+    addDeckLight(-9.3, 15.2, 1.5, 0xf97316, 1.1, 14);
+    addDeckLight(-6.2, 12.6, 1.7, 0xf59e0b, 0.9, 12);
+    addDeckLight(-13.6, 11.6, 3.2, 0xef4444, 1.0, 10);
+    addDeckLight(8.2, 3.6, 7.2, 0xbae6fd, 0.65, 11);
+
+    // Animated rising steam puffs
+    const steamPuffs = [];
+    const steamMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.22, depthWrite: false });
+    const steamGeo = new THREE.SphereGeometry(0.55, 10, 10);
+    for (let i = 0; i < 18; i++) {
+      const m = new THREE.Mesh(steamGeo, steamMat.clone());
+      const src = i < 12 ? { x: -12.6, y: 4.35, z: -5.8 } : { x: -13.6, y: 11.55, z: 3.2 };
+      scene.add(m);
+      steamPuffs.push({ mesh: m, src, life: Math.random(), speed: 0.16 + Math.random() * 0.08, driftX: (Math.random() - 0.3) * 0.6 });
+    }
+
+    // ---------------- LABELS DOM ----------------
+    const labelEls = labelAnchors.map(item => {
+      const el = document.createElement('div');
+      el.className = 'pin-label font-mono text-[10px]';
+      el.innerHTML = `<div class="px-2 py-0.5 bg-black/75 border border-white/20 text-white backdrop-blur-sm">
+        <span class="text-[#F97316] font-semibold mr-1.5">${item.tag}</span>${item.label}
+      </div><div class="pin-stem"></div><div class="pin-dot"></div>`;
+      labelsLayer.appendChild(el);
+      return { el, pos: item.pos };
+    });
+
+    // ---------------- ORBIT CAMERA CONTROLLER ----------------
+    const camState = {
+      target: new THREE.Vector3(0, 3.6, 0),
+      goalTarget: new THREE.Vector3(0, 3.6, 0),
+      theta: 0.68,
+      goalTheta: 0.68,
+      phi: 1.08,
+      goalPhi: 1.08,
+      radius: 30,
+      goalRadius: 30,
+      autoOrbit: true,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      moved: 0
+    };
+
+    const CAM_PRESETS = {
+      overview: { theta: 0.68, phi: 1.08, radius: 30, target: [0, 3.6, 0] },
+      columns:  { theta: -0.65, phi: 1.18, radius: 17, target: [-7.8, 7.6, 1.5] },
+      evap:     { theta: -2.4, phi: 1.12, radius: 16, target: [-7.8, 4.8, -2.5] },
+      tanks:    { theta: 1.15, phi: 1.06, radius: 18, target: [7.6, 3.0, -2.2] },
+      rack:     { theta: 0.12, phi: 1.18, radius: 17, target: [1.5, 3.8, -0.2] }
+    };
+
+    function applyCameraPreset(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      camState.goalTheta = p.theta;
+      camState.goalPhi = p.phi;
+      camState.goalRadius = p.radius;
+      camState.goalTarget.set(p.target[0], p.target[1], p.target[2]);
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+    }
+
+    container.addEventListener('pointerdown', e => {
+      camState.dragging = true;
+      camState.lastX = e.clientX;
+      camState.lastY = e.clientY;
+      camState.moved = 0;
+      container.setPointerCapture(e.pointerId);
+    });
+
+    container.addEventListener('pointermove', e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.lastX;
+      const dy = e.clientY - camState.lastY;
+      camState.lastX = e.clientX;
+      camState.lastY = e.clientY;
+      camState.moved += Math.abs(dx) + Math.abs(dy);
+      camState.goalTheta -= dx * 0.0065;
+      camState.goalPhi = Math.max(0.28, Math.min(1.48, camState.goalPhi - dy * 0.006));
+      if (camState.moved > 6 && camState.autoOrbit) {
+        camState.autoOrbit = false;
+        document.getElementById('toggleOrbitBtn').textContent = 'Orbit: OFF';
+      }
+    });
+
+    container.addEventListener('pointerup', e => {
+      camState.dragging = false;
+      if (camState.moved < 5) pickEquipment(e.clientX, e.clientY);
+    });
+
+    container.addEventListener('wheel', e => {
+      e.preventDefault();
+      camState.goalRadius = Math.max(9, Math.min(54, camState.goalRadius + e.deltaY * 0.025));
+    }, { passive: false });
+
+    // Raycaster for clicking equipment
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const infoCard = document.getElementById('infoCard');
+
+    function pickEquipment(cx, cy) {
+      pointer.x = (cx / window.innerWidth) * 2 - 1;
+      pointer.y = -(cy / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableGroups, true);
+      if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.tag) {
+        const meta = hits[0].object.userData;
+        document.getElementById('infoTag').textContent = meta.tag;
+        document.getElementById('infoTitle').textContent = meta.label;
+        document.getElementById('infoDesc').textContent = meta.desc;
+        document.getElementById('infoMoc').textContent = meta.moc;
+        document.getElementById('infoSpec').textContent = meta.spec;
+        infoCard.classList.remove('hidden');
+      } else {
+        infoCard.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('closeInfoBtn').addEventListener('click', () => infoCard.classList.add('hidden'));
+
+    // ---------------- WORKFLOW RENDER MODES ----------------
+    function restoreMaterials() {
+      allPbrMaterials.forEach(m => {
+        const o = origMatProps.get(m);
+        m.wireframe = o.wireframe;
+        m.transparent = o.transparent;
+        m.opacity = o.opacity;
+        m.color.copy(o.color);
+        if (o.emissive) {
+          m.emissive.copy(o.emissive);
+          m.emissiveIntensity = o.emissiveIntensity;
+        }
+        m.needsUpdate = true;
+      });
+    }
+
+    function setMode(mode) {
+      restoreMaterials();
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+
+      if (mode === 'quote') {
+        stageBadge.textContent = 'Q-01 · QUOTE BLUEPRINT';
+        scene.background.setHex(0x0b0e12);
+        scene.fog.color.setHex(0x0b0e12);
+        scene.environment = envDay;
+        sunLight.intensity = 0.8;
+        hemiLight.intensity = 0.5;
+        mats.steel.wireframe = true;
+        mats.tankPaint.wireframe = true;
+        mats.aluminum.wireframe = true;
+        mats.siding.wireframe = true;
+        mats.steel.color.setHex(0xf97316);
+        mats.tankPaint.color.setHex(0x94a3b8);
+        mats.aluminum.color.setHex(0x64748b);
+        mats.concrete.color.setHex(0x1e242d);
+        rimLight.intensity = 0;
+        deckLights.forEach(d => d.light.intensity = 0.25);
+      } else if (mode === 'design') {
+        stageBadge.textContent = '3D-02 · 3D DESIGN';
+        scene.background.setHex(0x11151a);
+        scene.fog.color.setHex(0x11151a);
+        scene.environment = envDay;
+        sunLight.color.setHex(0xfff5e4);
+        sunLight.intensity = 1.9;
+        hemiLight.color.setHex(0xbcd4f0);
+        hemiLight.intensity = 0.78;
+        rimLight.intensity = 0;
+        deckLights.forEach(d => d.light.intensity = d.base * 0.65);
+      } else if (mode === 'approval') {
+        stageBadge.textContent = 'A-03 · FLOW X-RAY';
+        scene.background.setHex(0x0c1118);
+        scene.fog.color.setHex(0x0c1118);
+        scene.environment = envDay;
+        sunLight.intensity = 1.1;
+        [mats.steel, mats.tankPaint, mats.siding, mats.steelDark].forEach(m => {
+          m.transparent = true;
+          m.opacity = 0.32;
+        });
+        mats.orange.emissive.setHex(0xf97316);
+        mats.orange.emissiveIntensity = 0.75;
+        mats.pipeBlue.emissive.setHex(0x2563eb);
+        mats.pipeBlue.emissiveIntensity = 0.55;
+        mats.pipeGreen.emissive.setHex(0x16a34a);
+        mats.pipeGreen.emissiveIntensity = 0.55;
+        rimLight.intensity = 1.2;
+      } else if (mode === 'complete') {
+        stageBadge.textContent = 'C-04 · GOLDEN HOUR';
+        scene.background.setHex(0x1c171a);
+        scene.fog.color.setHex(0x1c171a);
+        scene.environment = envGolden;
+        sunLight.color.setHex(0xffb470);
+        sunLight.intensity = 2.15;
+        sunLight.position.set(-24, 14, 18);
+        hemiLight.color.setHex(0xfdba74);
+        hemiLight.intensity = 0.58;
+        rimLight.intensity = 1.6;
+        deckLights.forEach(d => d.light.intensity = d.base * 2.2);
+      }
+      if (mode !== 'complete') sunLight.position.set(22, 30, 18);
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam)));
+
+    let showLabels = true;
+    document.getElementById('toggleLabelsBtn').addEventListener('click', e => {
+      showLabels = !showLabels;
+      e.target.textContent = `Labels: ${showLabels ? 'ON' : 'OFF'}`;
+      labelsLayer.style.opacity = showLabels ? '1' : '0';
+    });
+
+    document.getElementById('toggleOrbitBtn').addEventListener('click', e => {
+      camState.autoOrbit = !camState.autoOrbit;
+      e.target.textContent = `Orbit: ${camState.autoOrbit ? 'ON' : 'OFF'}`;
+    });
+
+    document.getElementById('resetCamBtn').addEventListener('click', () => {
+      applyCameraPreset('overview');
+      camState.autoOrbit = true;
+      document.getElementById('toggleOrbitBtn').textContent = 'Orbit: ON';
+    });
+
+    document.getElementById('snapshotBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'semco-3d-process-plant.png';
+      link.href = renderer.domElement.toDataURL('image/png');
+      link.click();
+    });
+
+    // Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ---------------- RENDER LOOP ----------------
+    const clock = new THREE.Clock();
+    const tmpVec = new THREE.Vector3();
+
+    let frameId, inView = false;
+    function resume() {
+      cancelAnimationFrame(frameId);
+      if(inView && !document.hidden) frameId=requestAnimationFrame(animate);
+    }
+    document.addEventListener('visibilitychange',resume);
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      resume();
+    }).observe(document.getElementById('viewport'));
+    function animate() {
+      frameId=requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (camState.autoOrbit && !camState.dragging) {
+        camState.goalTheta += dt * 0.14;
+      }
+
+      // Smoothly damp camera orbit
+      const damp = 1 - Math.exp(-dt * 6.5);
+      camState.theta += (camState.goalTheta - camState.theta) * damp;
+      camState.phi += (camState.goalPhi - camState.phi) * damp;
+      camState.radius += (camState.goalRadius - camState.radius) * damp;
+      camState.target.lerp(camState.goalTarget, damp);
+
+      const sinPhi = Math.sin(camState.phi);
+      camera.position.set(
+        camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+        camState.target.y + camState.radius * Math.cos(camState.phi),
+        camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+      );
+      camera.lookAt(camState.target);
+
+      // Animate flow beads along pipes
+      flowPaths.forEach(fp => {
+        fp.offset = (fp.offset + dt * fp.speed) % 1;
+        fp.curve.getPoint(fp.offset, fp.mesh.position);
+      });
+
+      // Animate rising steam plumes
+      steamPuffs.forEach(s => {
+        s.life = (s.life + dt * s.speed) % 1;
+        const t = s.life;
+        s.mesh.position.set(
+          s.src.x + s.driftX * t * 3.8 + Math.sin(t * 5) * 0.18,
+          s.src.y + t * 5.2,
+          s.src.z + t * 0.7
+        );
+        const sc = 0.45 + t * 2.1;
+        s.mesh.scale.set(sc, sc, sc);
+        s.mesh.material.opacity = (1 - t) * 0.24;
+      });
+
+      renderer.render(scene, camera);
+
+      // Project 3D label pins
+      if (showLabels) {
+        const w = window.innerWidth, h = window.innerHeight;
+        labelEls.forEach(l => {
+          tmpVec.copy(l.pos).project(camera);
+          const visible = tmpVec.z < 1 && tmpVec.x >= -1.05 && tmpVec.x <= 1.05 && tmpVec.y >= -1.05 && tmpVec.y <= 1.05;
+          if (!visible) {
+            l.el.style.opacity = '0';
+          } else {
+            l.el.style.opacity = '1';
+            l.el.style.left = `${(tmpVec.x * 0.5 + 0.5) * w}px`;
+            l.el.style.top = `${(-tmpVec.y * 0.5 + 0.5) * h}px`;
+          }
+        });
+      }
+    }
+
+    setMode('design');
+    window.addEventListener('message',e=>{
+      if(e.source===parent && ['quote','design','approval','complete'].includes(e.data?.mode))setMode(e.data.mode);
+    });
+    document.querySelectorAll('.mode-btn').forEach(btn=>btn.addEventListener('click',()=>{
+      if(parent!==window)parent.postMessage({selected:btn.dataset.mode},'*');
+    }));
+    resume();
+  })();
+  </script>
+  <details id="modelEnquiry" hidden><summary>Quote or WhatsApp</summary><!-- MODEL_ACTIONS --></details>
+  <script>
+    if (window.self === window.top) document.getElementById('modelEnquiry').hidden = false
+  </script>
+</body>
+</html>

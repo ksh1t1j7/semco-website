@@ -1,0 +1,75 @@
+{
+  "sources": [
+    "https://semcogroups.com/",
+    "https://semcogroups.com/locations",
+    "https://semcogroups.com/contact",
+    "https://semcogroups.com/about"
+  ],
+  "since": 2008,
+  "experience": "18+",
+  "projectsPerYear": "30+",
+  "team": "80+",
+  "clients": "100+",
+  "certifications": [
+    "ISO 9001:2015",
+    "ISO 45001:2018"
+  ],
+  "phone": "+919684011611",
+  "whatsapp": "https://wa.me/919684011611",
+  "email": "enquiry@semcogroups.com",
+  "hours": "Monday–Saturday 09:00–18:00 IST, closed Sunday",
+  "locations": [
+    {
+      "name": "SEMCO GROUP — Head Office",
+      "address": "Office No. 302, 3rd Floor, ACE AURUM II, Opp. Sentosa Resort, Ravet, Pimpri-Chinchwad, Pune – 412101",
+      "map": "https://maps.google.com/?q=ACE+AURUM+II+302+3rd+Floor+Ravet+Pimpri+Chinchwad+Pune+412101"
+    },
+    {
+      "name": "SEMCO — Talawade Unit",
+      "address": "Opp. Arya Industries, Gate No. 63, Dehu Alandi Road, Talawade, Pune – 411062",
+      "map": "https://maps.google.com/?q=Arya+Industries+Gate+63+Dehu+Alandi+Road+Talawade+Pune+411062"
+    },
+    {
+      "name": "SEMCO — Indapur Unit",
+      "address": "Ground Floor, Plot No. A14, Indapur Industrial Area, Village – Balpudi, Tal – Indapur, Pune – 413132",
+      "map": "https://maps.google.com/?q=Plot+A14+Indapur+Industrial+Area+Balpudi+Indapur+Pune+413132"
+    },
+    {
+      "name": "SEMCO — Solapur Unit I",
+      "address": "Plot No. C-219, MIDC Chincholi, Tal Mohal, Solapur – 413255",
+      "map": "https://maps.google.com/?q=Plot+C219+MIDC+Chincholi+Solapur+413255"
+    },
+    {
+      "name": "SEMCO — Solapur Unit II",
+      "address": "Plot No. F28, MIDC Chincholi, Tal Mohal, Solapur – 413255",
+      "map": "https://maps.google.com/?q=Plot+F28+MIDC+Chincholi+Solapur+413255"
+    }
+  ],
+  "clientLogos": {
+    "Thermax": "https://semcogroups.com/images/clients/thermax.webp",
+    "thyssenkrupp": "https://semcogroups.com/images/clients/thyssenkrupp.webp",
+    "Larsen & Toubro (L&T)": "https://semcogroups.com/images/clients/larsen-toubro.webp",
+    "ISGEC Heavy Engineering": "https://semcogroups.com/images/clients/isgec.webp",
+    "Rossari Biotech": "https://semcogroups.com/images/clients/rossari.webp",
+    "Viswaat Chemicals": "https://semcogroups.com/images/clients/viswaat-chemicals.webp",
+    "Zamil Steel": "https://semcogroups.com/images/clients/zamil-steel.webp",
+    "Mega Engineering": "https://semcogroups.com/images/clients/mega-engineering.webp",
+    "Green Solution": "https://semcogroups.com/images/clients/green-solution.webp",
+    "IndoSpace": "https://semcogroups.com/images/clients/indospace.webp",
+    "CIDCO Navi Mumbai Metro": "https://semcogroups.com/images/clients/cidco-navi-mumbai-metro.webp",
+    "Maha Metro": "https://semcogroups.com/images/clients/maha-metro.webp",
+    "BIG Group": "https://semcogroups.com/images/clients/big-group.webp",
+    "Rajawat Industries": "https://semcogroups.com/images/clients/rajawat-industries.webp",
+    "Kate's Real Food": "https://semcogroups.com/images/clients/kates-real-food.webp",
+    "Pleiad": "https://semcogroups.com/images/clients/client-1-3.webp",
+    "Sparkline": "https://semcogroups.com/images/clients/client-6.webp",
+    "Mega (namkeen, dairy and aqua)": "https://semcogroups.com/images/clients/client-10.webp"
+  },
+  "social": {
+    "LinkedIn": "https://www.linkedin.com/company/semco-groups",
+    "X": "https://x.com/SEMCO_GROUPS_25",
+    "Instagram": "https://www.instagram.com/semcorp_process_2025/",
+    "Facebook": "https://www.facebook.com/profile.php?id=61592883711452",
+    "YouTube": "https://www.youtube.com/@SEMCORP-o3b"
+  }
+}

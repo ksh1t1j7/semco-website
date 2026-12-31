@@ -1,0 +1,26 @@
+{
+  "name": "semcorp",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@astryxdesign/cli": "^0.7.36",
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
+    "@lucasmarkes/hairline": "^0.5.1",
+    "@stylexjs/stylex": "^0.19.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "lucide": "^0.460.0",
+    "marked": "https://registry.npmjs.org/marked/-/marked-16.4.2.tgz",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.17",
+    "three": "^0.128.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "npm run build && astryx doctor --built dist"
+  }
+}

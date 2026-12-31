@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEMCO — Turnkey Process Engineering & Industrial Plants</title>
+  <link rel="stylesheet" href="utilities.css">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="type.css">
+  <script defer src="lucide.min.js"></script>
+  <script defer src="assistant.js"></script>
+  <style>
+    body {
+      font-family: 'Figtree', system-ui, sans-serif;
+      background-color: #ffffff;
+      color: #0f0f0f;
+    }
+    .grid-bg {
+      background-image: linear-gradient(to right, rgba(15, 16, 16, 0.045) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(15, 16, 16, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .eyebrow-dot::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background-color: #222222;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    /* Cinematic hero motion loop (Ken Burns push-in) */
+    /* Live CAD Workflow Diagram */
+    @keyframes flowDash {
+      from { stroke-dashoffset: 32; }
+      to   { stroke-dashoffset: 0; }
+    }
+    .cad-flow {
+      stroke-dasharray: 6 10;
+      animation: flowDash 1.4s linear infinite;
+    }
+    .cad-flow-slow {
+      stroke-dasharray: 6 10;
+      animation: flowDash 2.8s linear infinite;
+    }
+    .cad-stage-alert .cad-stroke {
+      stroke: #ffffff !important;
+    }
+    .cad-callout {
+      transition: opacity 0.25s ease;
+    }
+    .cad-node {
+      cursor: pointer;
+    }
+    .cad-node:hover .cad-stroke {
+      stroke: #ffffff;
+    }
+    @keyframes kenBurns {
+      0%   { transform: scale(1.0) translate(0%, 0%); }
+      50%  { transform: scale(1.09) translate(-1.2%, -0.8%); }
+      100% { transform: scale(1.0) translate(0%, 0%); }
+    }
+    .hero-motion-img {
+      animation: kenBurns 24s ease-in-out infinite;
+      transform-origin: center center;
+    }
+    .hero-motion-paused {
+      animation-play-state: paused !important;
+    }
+    /* Multi-page transitions */
+    .page-view {
+      display: none;
+    }
+    .page-view.active {
+      display: block;
+      animation: pageIn .18s ease-out;
+    }
+    @keyframes pageIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* Nav active state */
+    .nav-link.active {
+      color: #0f0f0f;
+      position: relative;
+    }
+    /* Seamless Architectural Header & Mega-Menus */
+    #siteHeader {
+      position:sticky;top:1rem;margin:1rem auto 0;width:min(94%,80rem);
+      isolation:isolate;z-index:100;border-radius:4rem;background:rgb(255 255 255/.96);
+      
+      box-shadow:0 .5rem 2rem rgb(0 0 0/.13),0 0 0 .0625rem rgb(0 0 0/.08)
+    }
+    .island-bar{height:3.625rem;padding:0 .8rem 0 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+    .brand-home{width:9rem;flex-shrink:1}
+    .brand-home img{width:100%;height:auto}
+    #page-home{margin-top:-4.625rem;animation:none}
+    .hero-stage{
+      --mark-height:min(20vw,34dvh);
+      display:grid;grid-template-rows:minmax(min-content,1fr) var(--mark-height);
+      min-height:100vh;min-height:100dvh;
+    }
+    .hero-stage .hero-wordmark{height:var(--mark-height)}
+    .hero-copy{padding-block:5.75rem clamp(1.25rem,5dvh,4rem)}
+    @media(max-aspect-ratio:4/5){.hero-copy{padding-bottom:10dvh}}
+    #page-home .hero-copy h1.astryx-heading{font-size:clamp(2rem,min(5.3vw,8.5dvh),5.35rem)}
+    .hero-copy .hero-enquiries{margin-top:clamp(1rem,3vh,2rem)}
+    @media(max-height:740px){
+      .hero-copy .astryx-stack{gap:.65rem}
+      #page-home .hero-copy p{font-size:1rem;line-height:1.35}
+      .hero-copy .engineer-actions a.astryx-button,.hero-copy button{min-height:2.6rem;font-size:.9rem;padding:.55rem 1rem}
+    }
+    @media(max-height:530px) and (min-width:36rem){
+      .hero-stage{--mark-height:22dvh}
+      .hero-copy{padding-block:4.8rem .65rem}
+      #page-home .hero-copy h1.astryx-heading{font-size:min(5vw,7.6dvh)}
+      .hero-copy .hero-enquiries{margin-top:.6rem}
+      #page-home .hero-copy p{font-size:.88rem;max-width:68ch}
+    }
+    #siteHeader #mobileMenu,#siteHeader .mega-panel{position:absolute;top:calc(100% + .55rem);border-radius:1.6rem;max-height:calc(100dvh - 7rem);box-shadow:0 1rem 2rem rgb(0 0 0/.14)}
+    #siteHeader #mobileMenu{inset-inline:0}
+    #siteHeader #mega-resources{right:16%;left:auto;transform:none}
+    #siteHeader .nav-trigger{padding:.42rem .5rem;font-size:.86rem;white-space:nowrap}
+    #siteHeader .division-link{display:block;padding:.7rem 0;border-bottom:thin solid #dedede;font-size:.9rem;font-weight:500}
+    #siteHeader .nav-trigger[aria-current=page]{background:#222222;color:white;box-shadow:none}
+    @media(max-width:86rem){
+      #siteHeader .nav-trigger{padding-inline:.42rem;font-size:.84rem}
+      .brand-home{width:9.4rem}
+      #siteHeader .island-bar{gap:.35rem;padding-inline:1rem}
+    }
+    @media(min-width:72.01rem) and (max-width:80rem){#openShortlistBtn>span:first-of-type{display:none}}
+    @media(max-width:40rem){
+      #siteHeader{width:calc(100% - 1.25rem);top:.65rem;margin-top:.65rem}
+      .island-bar{height:3.25rem;padding:0 .8rem 0 1rem}
+      .brand-home{width:8.2rem}
+      #page-home{margin-top:-3.9rem}
+    }
+    #siteHeader .mega-panel {
+      z-index:10; background:white;
+
+      overflow:auto; overscroll-behavior:contain;
+      display:none;
+    }
+    #siteHeader .mega-panel.open {display:block}
+    #siteHeader .mega-panel .grid>div>div:first-child {border-bottom:thin solid #dedede;padding-bottom:.65rem;margin-bottom:.45rem}
+    #siteHeader .mega-panel .mega-item {padding-block:.32rem;line-height:1.4}
+    #siteHeader .mega-item:is(:hover,:focus-visible) {color:#222222}
+    #siteHeader:has(.menu-open) .nav-pill.active:not(:hover){background:transparent;color:inherit}
+    #siteHeader .menu-open svg{transform:rotate(180deg)}
+
+    @media(max-width:72rem){
+      #siteHeader nav[aria-label]{display:none}
+      #siteHeader #mobileMenuBtn{display:block}
+      #siteHeader #mobileMenu:not(.hidden){display:block}
+      #siteHeader .mega-panel.open{display:none}
+    }
+    .nav-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #272727;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .nav-trigger:hover, .nav-trigger.menu-open {
+      background-color: #0f0f0f;
+      color: #ffffff;
+    }
+    .nav-trigger.active {
+      background-color: #0f0f0f;
+      color: #ffffff;
+    }
+    .mega-item {
+      display: block;
+      padding: 3px 0;
+      font-size: 12.5px;
+      color: #525252;
+      transition: color 0.15s ease, transform 0.15s ease;
+      text-align: left;
+      width: 100%;
+    }
+    .mega-item:hover {
+      color: #222222;
+      transform: translateX(2px);
+    }
+    /* Minoic-style floating pill nav */
+    .pill-nav-link {
+      background-color: #0f0f0f;
+      color: #ffffff;
+      border-radius: 9999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .pill-nav-link:hover {
+      background-color: #272727;
+    }
+    .pill-nav-link.active {
+      background-color: #222222;
+      color: #ffffff;
+    }
+    /* Scroll-linked Dark Grid Manifesto + Rising Pins */
+    .dark-grid-bg {
+      background-color: #1b1b1b;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .manifesto-line {
+      color: #525252;
+      transition: color 0.55s ease, transform 0.55s ease;
+    }
+    .manifesto-line.lit {
+      color: #ffffff;
+    }
+    .riser-bar {
+      height: 0;
+      transition: height 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    /* Reticle subtle cursor blink */
+    @keyframes blinkCaret {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .hud-caret {
+      animation: blinkCaret 1s steps(1) infinite;
+    }
+    /* Live step card highlight */
+    .how-step {
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .how-step.active {
+      border-color: #ffffff !important;
+      background-color: #1d1d1d !important;
+    }
+    .how-step.active .how-badge {
+      background-color: #ffffff;
+      color: #141414;
+    }
+    .how-step.active .how-pin {
+      background-color: #ffffff;
+    }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -21px;
+      height: 2px;
+      background-color: #222222;
+    }
+    /* Skeleton shimmer */
+    @keyframes shimmer {
+      0% { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton-line {
+      background: linear-gradient(90deg, #e5e5e5 25%, #efefef 50%, #e5e5e5 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; }
+    }
+    .card-enter {
+      animation: cardEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes popScale {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    .optimistic-pop {
+      animation: popScale 0.25s ease-out;
+    }
+    .tab-btn.active, .stage-node.active, .industry-tab.active {
+      background-color: #0f0f0f;
+      color: #ffffff;
+      border-color: #0f0f0f;
+    }
+    .stage-node.active .stage-meta { color: #222222; }
+    #equipmentGrid { min-height: 416px; }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-motion-img, .page-view.active, .card-enter, .skeleton-line, .optimistic-pop {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-ink selection:text-paper min-h-screen flex flex-col">
+
+  <!-- Seamless Architectural Header with Full SemcoRP Service Mega-Menus -->
+  <header id="siteHeader">
+    <div class="island-bar">
+      <a href="#/" class="brand-home" aria-label="SEMCO Home">
+        <img src="media/semco-logo.png" width="800" height="194" alt="SEMCO — Solving Today, Shaping Tomorrow" />
+      </a>
+
+      <!-- Center Seamless Navigation -->
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+        <a href="#/" data-route="/" class="nav-trigger nav-pill active">Home</a>
+
+        <button type="button" data-mega="equip" aria-expanded="false" class="nav-trigger">
+          <span>Process Equipment</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 transition-transform"></i>
+        </button>
+
+        <button type="button" data-mega="tech" aria-expanded="false" class="nav-trigger">
+          <span>Process Technologies</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 transition-transform"></i>
+        </button>
+
+        <a href="vacuum.html" class="nav-trigger">Vacuum Pumps</a>
+        <a href="projects.html" class="nav-trigger">PEB Projects</a>
+        <a href="#/platform" data-route="/platform" class="nav-trigger nav-pill">Platform</a>
+
+        <button type="button" data-mega="resources" aria-expanded="false" class="nav-trigger">
+          <span>Resources</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 transition-transform"></i>
+        </button>
+
+        <a href="#/about" data-route="/about" class="nav-trigger nav-pill">About</a>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="openShortlistBtn" aria-label="Open shortlist" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink/15 bg-stonebase/70 hover:border-ink text-ink text-[11px] font-medium transition-colors">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5 text-signal"></i>
+          <span class="hidden sm:inline">Shortlist</span>
+          <span id="shortlistCount" class="font-mono text-[10px] font-semibold bg-ink text-paper px-1.5 py-0.5 rounded-full leading-none">0</span>
+        </button>
+        <a href="#/contact" data-route="/contact" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-ink hover:bg-signal text-white text-xs font-medium tracking-wide transition-colors">
+          Talk to us
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+        </a>
+        <button type="button" id="mobileMenuBtn" aria-label="Toggle menu" class="lg:hidden p-2 rounded-full bg-ink text-white">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- MEGA MENU 1: PROCESS EQUIPMENT (All 7 Categories, 32 Exact Services) -->
+    <div id="mega-equip" class="mega-panel absolute inset-x-0 top-16 bg-white/98 backdrop-blur-xl border-b border-ink/10 shadow-2xl shadow-black/10">
+      <div class="max-w-[1440px] mx-auto px-8 py-8">
+        <div class="grid grid-cols-4 gap-x-8 gap-y-7">
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Reactors and vessels</div>
+            <a href="process__equipment__chemical-reactor.html" class="mega-item">Chemical reactors</a>
+            <a href="process__equipment__agitator.html" class="mega-item">Agitators</a>
+            <a href="process__equipment__storage-tank.html" class="mega-item">Storage tanks</a>
+            <a href="process__equipment__pressure-vessel.html" class="mega-item">Pressure vessels</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Distillation and extraction</div>
+            <a href="process__equipment__distillation-column.html" class="mega-item">Distillation columns</a>
+            <a href="process__equipment__high-vacuum-distillation.html" class="mega-item">Short path distillation (SPDU)</a>
+            <a href="process__equipment__bubble-cap-column.html" class="mega-item">Bubble cap column</a>
+            <a href="process__equipment__lle-column.html" class="mega-item">Extraction columns (LLE)</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Evaporators and crystallisers</div>
+            <a href="process__equipment__atfe.html" class="mega-item">Thin film evaporator (ATFE)</a>
+            <a href="process__equipment__forced-circulation-evaporator.html" class="mega-item">Forced circulation evaporator</a>
+            <a href="process__equipment__falling-film-evaporator.html" class="mega-item">Falling film evaporator</a>
+            <a href="process__equipment__mvr-evaporator.html" class="mega-item">MVR evaporator</a>
+            <a href="process__equipment__multi-effect-evaporator.html" class="mega-item">Multi-effect evaporator (MEE)</a>
+            <a href="process__equipment__crystalliser.html" class="mega-item">Crystalliser</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Dryers</div>
+            <a href="process__equipment__atfd.html" class="mega-item">Thin film dryer (ATFD)</a>
+            <a href="process__equipment__rvpd.html" class="mega-item">Rotary vacuum paddle dryer</a>
+            <a href="process__equipment__anfd.html" class="mega-item">Nutsche filter dryer (ANFD)</a>
+            <a href="process__equipment__vibrating-fluidized-bed-dryer.html" class="mega-item">Vibrating fluidized bed</a>
+            <a href="process__equipment__gentle-fluidized-bed-dryer.html" class="mega-item">Gentle fluidized bed</a>
+            <a href="process__equipment__spray-dryer.html" class="mega-item">Spray dryer</a>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Air and dust</div>
+            <a href="process__equipment__bag-filter.html" class="mega-item">Pulse jet bag filter</a>
+            <a href="process__equipment__dehumidifier.html" class="mega-item">Air dehumidifier</a>
+            <a href="process__equipment__cyclone-separator.html" class="mega-item">Cyclone separator</a>
+            <a href="process__equipment__wet-scrubber.html" class="mega-item">Wet scrubber</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Heat exchangers</div>
+            <a href="process__equipment__shell-tube-heat-exchanger.html" class="mega-item">Shell and tube heat exchanger</a>
+            <a href="process__equipment__spiral-heat-exchanger.html" class="mega-item">Spiral heat exchanger</a>
+            <a href="process__equipment__reboiler.html" class="mega-item">Reboilers</a>
+            <a href="process__equipment__air-cooled-condenser.html" class="mega-item">Air cooled condenser</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Utilities and control</div>
+            <a href="process__equipment__cip-system.html" class="mega-item">CIP systems</a>
+            <a href="process__equipment__dosing-system.html" class="mega-item">Dosing systems</a>
+            <a href="process__equipment__hot-water-generation-system.html" class="mega-item">Hot water skids</a>
+            <a href="process__equipment__mcc-panel.html" class="mega-item">Control and MCC panels</a>
+            <a href="directory.html#Equipment" class="mega-item">All equipment and panels ↗</a>
+          </div>
+          <div class="rounded-xl bg-stonebase border border-hairline p-5 flex flex-col justify-between">
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-widest text-signal">Made in Pune &amp; Solapur</div>
+              <div class="mt-1.5 text-sm font-semibold text-ink">Need custom sizing?</div>
+              <p class="mt-1 text-xs text-graphite leading-relaxed">Fabricated in SS, MS, and exotic alloys to TEMA &amp; ASME standards.</p>
+            </div>
+            <a href="#/contact" data-close-mega class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:text-signal">
+              Request quote <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+        <div class="mt-7 pt-4 border-t border-hairline flex items-center justify-between">
+          <a href="#/equipment" data-close-mega class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-signal transition-colors">
+            All process equipment <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-graphite">37 Process Equipment Lines</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEGA MENU 2: PROCESS TECHNOLOGIES (All 8 Categories, 27 Exact Chemistries) -->
+    <div id="mega-tech" class="mega-panel absolute inset-x-0 top-16 bg-white/98 backdrop-blur-xl border-b border-ink/10 shadow-2xl shadow-black/10">
+      <div class="max-w-[1440px] mx-auto px-8 py-8">
+        <div class="grid grid-cols-4 gap-x-8 gap-y-7">
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Ethoxylation</div>
+            <a href="process__technology__ethoxylation.html" class="mega-item">Ethoxylation</a>
+            <a href="process__technology__ethoxylated-alkanolamides.html" class="mega-item">Ethoxylated alkanolamides</a>
+            <a href="process__technology__ethoxylated-fatty-acid-esters.html" class="mega-item">Ethoxylated fatty acid esters</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Mild surfactants</div>
+            <a href="process__technology__amidification.html" class="mega-item">Amidification</a>
+            <a href="process__technology__alkanolamides.html" class="mega-item">Alkanolamides (CDEA, CMEA)</a>
+            <a href="process__technology__amidoamines.html" class="mega-item">Amidoamines</a>
+            <a href="process__technology__betaines.html" class="mega-item">Betaines (CAPB)</a>
+            <a href="process__technology__amine-oxides.html" class="mega-item">Amine oxides</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Sulphonation and sulphates</div>
+            <a href="process__technology__sulphonation.html" class="mega-item">Sulphonation</a>
+            <a href="process__technology__alkyl-sulphates.html" class="mega-item">Alkyl sulphates (SLS, SLES)</a>
+            <a href="process__technology__alkyl-sulphate-amine-salts.html" class="mega-item">Alkyl sulphate amine salts</a>
+            <a href="process__technology__sulphosuccinates.html" class="mega-item">Sulphosuccinates</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Quats and conditioners</div>
+            <a href="process__technology__quaternization.html" class="mega-item">Quaternization</a>
+            <a href="process__technology__benzalkonium-chloride.html" class="mega-item">Benzalkonium chloride (BKC)</a>
+            <a href="process__technology__esterquats.html" class="mega-item">Esterquats</a>
+            <a href="process__technology__polyquaternium-7.html" class="mega-item">Polyquaternium-7</a>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Esters and acid chlorides</div>
+            <a href="process__technology__esterification.html" class="mega-item">Esterification</a>
+            <a href="process__technology__acyl-chlorides.html" class="mega-item">Acyl chlorides and mild surfactants</a>
+            <a href="process__technology__chlorination.html" class="mega-item">Chlorination</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Home and personal care</div>
+            <a href="process__technology__home-personal-care.html" class="mega-item">Home and personal care</a>
+            <a href="process__technology__syndet-soaps.html" class="mega-item">Soap and syndet bars</a>
+            <a href="process__technology__surfactant-blends.html" class="mega-item">Surfactant blends</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Oils and renewables</div>
+            <a href="process__technology__lube-oil-rerefining.html" class="mega-item">Used oil re-refining (RRBO)</a>
+            <a href="process__technology__tyre-pyrolysis-oil-refining.html" class="mega-item">Tyre pyrolysis oil refining</a>
+            <a href="process__technology__cardanol.html" class="mega-item">Cardanol from CNSL</a>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-ink tracking-tight mb-2.5">Water and solvents</div>
+            <a href="process__technology__zero-liquid-discharge.html" class="mega-item">Zero liquid discharge (ZLD)</a>
+            <a href="process__technology__solvent-recovery.html" class="mega-item">Solvent recovery</a>
+          </div>
+        </div>
+        <div class="mt-7 pt-4 border-t border-hairline flex items-center justify-between">
+          <a href="#/industries" data-close-mega class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-signal transition-colors">
+            Explore all process technologies &amp; industries <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-graphite">Turnkey Chemistry Plants</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DROPDOWN 3: RESOURCES (Articles & Tools) -->
+    <div id="mega-resources" class="mega-panel absolute left-1/2 -translate-x-1/2 top-16 w-72 bg-white/98 backdrop-blur-xl border border-ink/10 rounded-b-2xl shadow-2xl shadow-black/10 p-3">
+      <a href="directory.html#Articles" class="w-full text-left px-4 py-3 rounded-xl hover:bg-stonebase text-sm font-medium text-ink transition-colors flex items-center justify-between">
+        <span>Engineering articles</span><i data-lucide="book-open" class="w-4 h-4 text-graphite"></i>
+      </a>
+      <a href="directory.html#Calculators" class="w-full text-left px-4 py-3 rounded-xl hover:bg-stonebase text-sm font-medium text-ink transition-colors flex items-center justify-between">
+        <span>Free calculators</span><i data-lucide="calculator" class="w-4 h-4 text-graphite"></i>
+      </a>
+      <a href="downloads.html" class="w-full text-left px-4 py-3 rounded-xl hover:bg-stonebase text-sm font-medium text-ink transition-colors flex items-center justify-between">
+        <span>Downloads and questionnaires</span><i data-lucide="file-text" class="w-4 h-4 text-graphite"></i>
+      </a>
+<a class="mega-item" href="directory.html">All SEMCO resources</a>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-hairline bg-white px-5 py-4 space-y-1 max-h-[80vh] overflow-y-auto">
+      <a href="#/" class="mobile-nav-link block py-2.5 text-sm font-medium text-ink border-b border-hairline/60">Home</a>
+<a href="directory.html" class="block py-2 text-sm hover:underline">Resources ↗</a>
+      <a href="#/equipment" class="mobile-nav-link block py-2.5 text-sm font-medium text-ink border-b border-hairline/60">Process Equipment (37)</a>
+      <a href="directory.html#Technologies" class="mobile-nav-link block py-2.5 text-sm font-medium text-ink border-b border-hairline/60">Process Technologies (27)</a>
+      <a href="vacuum.html" class="mobile-nav-link division-link">Vacuum Pumps</a>
+      <a href="projects.html" class="mobile-nav-link division-link">PEB Projects</a>
+      <a href="#/platform" class="mobile-nav-link block py-2.5 text-sm font-medium text-ink border-b border-hairline/60">Platform</a>
+      <a href="#/about" class="mobile-nav-link block py-2.5 text-sm font-medium text-ink border-b border-hairline/60">About</a>
+      <a href="#/contact" class="mobile-nav-link block mt-3 py-2.5 text-center rounded-full bg-ink text-white text-xs font-semibold uppercase tracking-wider">Talk to us</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ==================== PAGE 1: HOME ==================== -->
+    <section id="page-home" class="page-view active">
+      <!-- FULL-SCREEN MINOIC-STYLE VIDEO HERO -->
+      <div class="relative w-full hero-stage bg-ink overflow-hidden">
+        <video id="heroVideo" src="media/SEMCO-clean.mp4" poster="media/plant-poster.webp"
+          muted loop playsinline preload="none" disablepictureinpicture
+          aria-hidden="true" class="absolute inset-0 w-full h-full object-cover object-center"></video>
+        <div class="film-shade" aria-hidden="true"></div>
+        <svg class="hero-wordmark" preserveAspectRatio="none" viewBox="0 0 1000 200" aria-hidden="true" focusable="false">
+          <path d="M177 66H119Q116 43 88 43Q65 43 65 56Q65 67 96 72C158 82 181 98 181 135Q181 200 91 200Q3 200 0 130H59Q62 155 92 155Q119 155 119 141Q119 130 88 125C29 115 4 99 4 62Q4 0 90 0Q173 0 177 66Z"/>
+          <path d="M196 4H357V51H256V77H348V121H256V149H359V196H196Z"/>
+          <path d="M376 196V4H454L492 106L530 4H608V196H551V92L514 196H470L433 92V196Z"/>
+          <path d="M815 78H754Q749 52 721 52C670 52 670 148 721 148Q749 148 754 121H815Q805 200 720 200C589 200 589 0 720 0Q805 0 815 78Z" transform="translate(38 0) scale(.935 1)"/>
+          <path fill-rule="evenodd" d="M904 0C1032 0 1032 200 904 200C776 200 776 0 904 0ZM904 52C855 52 855 148 904 148C953 148 953 52 904 52Z"/>
+        </svg>
+        <div class="hero-copy relative z-10 flex flex-col items-center justify-end text-center px-5">
+          <!-- HERO_COPY -->
+
+          <section class="hero-enquiries" aria-label="Start a project">
+            <!-- HERO_ACTIONS -->
+            <button type="button" id="scrollToWorkflowBtn">Our services ↓</button>
+          </section>
+
+        </div>
+
+
+      </div>
+
+      <!-- COMPANY_METRICS -->
+
+      <!-- LIVE "HOW WE WORK" WORKFLOW DIAGRAM + INTERACTIVE 3D PLANT VIEWER -->
+      <section id="howWeWorkSection" class="bg-[#141414] text-paper border-b border-neutral-800 py-16 sm:py-22">
+        <div class="max-w-[1440px] mx-auto px-5 sm:px-8">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div>
+              <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400 eyebrow-dot mb-3">
+                How we work
+              </div>
+              <h2 class="text-3xl sm:text-5xl font-medium tracking-[-0.035em] text-white leading-[1.06]">
+                From quote to commissioned plant,<br class="hidden sm:inline" /> delivered on schedule
+              </h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+              <button type="button" id="toggleAutoFlowBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 border border-neutral-700 bg-[#1c1c1c] hover:border-[#ffffff] text-white transition-colors">
+                <span id="livePulseDot" class="w-2 h-2 rounded-full bg-[#ffffff] animate-pulse"></span>
+                <span id="autoFlowLabel">Live Flow: ON</span>
+              </button>
+<a href="plant.html" target="_blank" rel="noopener">Open full 3D model ↗</a>
+
+
+            </div>
+          </div>
+
+          <!-- 4-Step Live Horizontal Delivery Pipeline -->
+          <div class="stages grid sm:grid-cols-2 lg:grid-cols-4">
+            <button type="button" data-how="0" class="how-step active text-left p-5 sm:p-6 border-b sm:border-r lg:border-b-0 border-neutral-800 relative">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                <span class="text-neutral-400">01 <span class="text-[#ffffff]">▪</span> Quote</span>
+                <span class="how-badge px-2 py-0.5 bg-neutral-800 text-neutral-300 font-semibold">Q-01</span>
+              </div>
+              <h3 class="mt-4 text-lg font-medium text-white">Quote &amp; Scope</h3>
+              <p class="mt-1.5 text-xs text-neutral-400 leading-relaxed">Requirement review, feedstock sizing, and transparent CAPEX proposal.</p>
+              <div class="mt-5 h-[2px] w-full bg-neutral-800 overflow-hidden">
+                <div class="how-pin h-full w-full transition-all duration-300"></div>
+              </div>
+            </button>
+
+            <button type="button" data-how="1" class="how-step text-left p-5 sm:p-6 border-b lg:border-r lg:border-b-0 border-neutral-800 relative">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                <span class="text-neutral-400">02 <span class="text-[#ffffff]">▪</span> 3D Design</span>
+                <span class="how-badge px-2 py-0.5 bg-neutral-800 text-neutral-300 font-semibold">3D-02</span>
+              </div>
+              <h3 class="mt-4 text-lg font-medium text-white">3D Plant Modeling</h3>
+              <p class="mt-1.5 text-xs text-neutral-400 leading-relaxed">Detailed 3D layout, vessels, piping, steel structures, and collision checks.</p>
+              <div class="mt-5 h-[2px] w-full bg-neutral-800 overflow-hidden">
+                <div class="how-pin h-full w-0 transition-all duration-300"></div>
+              </div>
+            </button>
+
+            <button type="button" data-how="2" class="how-step text-left p-5 sm:p-6 border-b sm:border-b-0 sm:border-r border-neutral-800 relative">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                <span class="text-neutral-400">03 <span class="text-[#ffffff]">▪</span> Approval</span>
+                <span class="how-badge px-2 py-0.5 bg-neutral-800 text-neutral-300 font-semibold">AP-03</span>
+              </div>
+              <h3 class="mt-4 text-lg font-medium text-white">Design Approval</h3>
+              <p class="mt-1.5 text-xs text-neutral-400 leading-relaxed">Client sign-off on GA drawings, P&amp;IDs, metallurgy, and delivery milestones.</p>
+              <div class="mt-5 h-[2px] w-full bg-neutral-800 overflow-hidden">
+                <div class="how-pin h-full w-0 transition-all duration-300"></div>
+              </div>
+            </button>
+
+            <button type="button" data-how="3" class="how-step text-left p-5 sm:p-6 relative">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                <span class="text-neutral-400">04 <span class="text-[#ffffff]">▪</span> Delivery</span>
+                <span class="how-badge px-2 py-0.5 bg-neutral-800 text-neutral-300 font-semibold">DL-04</span>
+              </div>
+              <h3 class="mt-4 text-lg font-medium text-white">On-Time Completion</h3>
+              <p class="mt-1.5 text-xs text-neutral-400 leading-relaxed">Fabrication, erection, commissioning, and handover within the given time.</p>
+              <div class="mt-5 h-[2px] w-full bg-neutral-800 overflow-hidden">
+                <div class="how-pin h-full w-0 transition-all duration-300"></div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Interactive 3D Plant Design Viewport + Stage Callout -->
+          <div class="grid lg:grid-cols-12 border-x border-b border-neutral-800 bg-[#0e0e0e]">
+            <!-- Live 3D Plant Canvas (Three.js) -->
+            <div class="lg:col-span-8 relative h-[560px] sm:h-[500px] border-b lg:border-b-0 lg:border-r border-neutral-800 overflow-hidden">
+<iframe id="plant" title="SEMCO interactive process plant" data-src="plant.html" class="w-full h-full border-0"></iframe>
+
+            </div>
+
+            <!-- Right-Side Live Step Detail Inspector -->
+            <div class="lg:col-span-4 p-6 sm:p-8 flex flex-col justify-between bg-[#161616]">
+              <div>
+                <div class="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#ffffff]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#ffffff] animate-pulse"></span>
+                  <span id="howDetailCode">Step 01 of 04</span>
+                </div>
+                <h3 id="howDetailTitle" class="mt-3 text-2xl font-medium tracking-tight text-white">Quote &amp; Technical Scope</h3>
+                <p id="howDetailDesc" class="mt-3 text-sm text-neutral-400 leading-relaxed">
+                  Share your process capacity, feedstock, and site constraints. Our engineering team prepares a clear proposal with optimized equipment sizing and competitive CAPEX.
+                </p>
+
+                <div class="mt-6 pt-5 border-t border-neutral-800 space-y-2.5 font-mono text-[11px]">
+                  <div class="flex items-center justify-between"><span class="text-neutral-500">Deliverable</span><span id="howDeliverable" class="text-white">Sizing &amp; CAPEX Quote</span></div>
+                  <div class="flex items-center justify-between"><span class="text-neutral-500">3D View State</span><span id="how3dState" class="text-[#ffffff]">Footprint Blueprint</span></div>
+                  <div class="flex items-center justify-between"><span class="text-neutral-500">Quality Standard</span><span class="text-neutral-300">ISO 9001 &amp; 45001</span></div>
+                </div>
+              </div>
+
+              <div class="mt-8 flex items-center gap-3">
+                <a href="#/contact" class="flex-1 text-center px-4 py-2.5 bg-[#ffffff] hover:bg-neutral-200 text-[#141414] font-semibold text-xs tracking-wide transition-colors">
+                  Start Step 01: Quote
+                </a>
+                <button type="button" id="nextHowStepBtn" class="px-4 py-2.5 border border-neutral-700 hover:border-white text-white text-xs font-medium transition-colors">
+                  Next &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCROLLS 1–3: DARK GRID PROGRESSIVE MANIFESTO + RISING TELEMETRY BARS -->
+      <section id="manifestoScroll" class="dark-grid-bg relative overflow-hidden border-b border-neutral-800 py-28 sm:py-36 min-h-[780px] flex flex-col justify-between">
+        <div class="max-w-[1200px] mx-auto px-5 sm:px-8 text-center my-auto relative z-10 space-y-8 sm:space-y-12">
+          <p class="manifesto-line lit text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="0">
+            From quote to 3D design,
+          </p>
+          <p class="manifesto-line text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="1">
+            fabrication to commissioning,
+          </p>
+          <p class="manifesto-line text-3xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.04em] leading-[1.08]" data-m-line="2">
+            SEMCO builds the plants<br />that power process industries
+          </p>
+        </div>
+
+        <!-- 6 Rising Vertical Hairline Telemetry Pins -->
+        <div class="absolute inset-x-0 bottom-0 h-[360px] pointer-events-none max-w-[1440px] mx-auto px-4 sm:px-10 flex items-end justify-between gap-2">
+          <div class="relative flex flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-[#ffffff] text-[#141414] whitespace-nowrap mb-0.5">50 KLD</span>
+            <div class="riser-bar w-[1.5px] bg-[#ffffff]" data-target-h="265px"></div>
+          </div>
+          <div class="relative flex flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-white text-[#141414] whitespace-nowrap mb-0.5">18+ yrs</span>
+            <div class="riser-bar w-[1.5px] bg-white/80" data-target-h="125px"></div>
+          </div>
+          <div class="hidden sm:flex relative flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-white text-[#141414] whitespace-nowrap mb-0.5">30+ /yr</span>
+            <div class="riser-bar w-[1.5px] bg-white/80" data-target-h="165px"></div>
+          </div>
+          <div class="relative flex flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-[#ffffff] text-[#141414] whitespace-nowrap mb-0.5">4 Plants</span>
+            <div class="riser-bar w-[1.5px] bg-[#ffffff]" data-target-h="95px"></div>
+          </div>
+          <div class="hidden md:flex relative flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-white text-[#141414] whitespace-nowrap mb-0.5">ISO 9001</span>
+            <div class="riser-bar w-[1.5px] bg-white/80" data-target-h="295px"></div>
+          </div>
+          <div class="relative flex flex-col items-start h-full justify-end">
+            <span class="font-mono text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-white text-[#141414] whitespace-nowrap mb-0.5">ZLD Ready</span>
+            <div class="riser-bar w-[1.5px] bg-white/80" data-target-h="195px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="plant-example" aria-labelledby="example-title">
+        <header>
+          <section>
+            <h2 id="example-title">Explore a working process diagram</h2>
+            <p>Choose a sample plant and select equipment to see what it does. Adjust the feed rate or temperature to see how the simulated process responds.</p>
+          </section>
+          <a href="process-diagram.html" target="_blank" rel="noopener">Open full diagram ↗</a>
+        </header>
+        <iframe id="processDiagram" title="Interactive sample plant piping and instrumentation diagram" data-src="process-diagram.html"></iframe>
+      </section>
+
+      <!-- SCROLL 5: "Built around your operation" + PROJECT GALLERY + LINE-ART ICONS -->
+      <section class="bg-paper border-b border-hairline py-20 sm:py-24">
+        <div class="max-w-[1440px] mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-5 flex flex-col justify-between">
+            <div>
+              <h2 class="text-4xl sm:text-5xl font-medium tracking-[-0.045em] leading-[1.03] text-ink">
+                Built around your operation
+              </h2>
+              <p class="mt-4 text-sm sm:text-base text-graphite leading-relaxed max-w-md">
+                From specialty chemicals to pharmaceuticals, ethanol, and zero liquid discharge—our equipment integrates directly into your site footprint.
+              </p>
+            </div>
+
+            <div class="mt-10">
+              <div class="text-lg font-medium text-ink">Process &amp; Vacuum</div>
+              <p class="mt-1.5 text-xs text-graphite leading-relaxed max-w-sm">
+                Coordinating reaction, evaporation, separation, drying, and dry-screw vacuum systems built in our own factories.
+              </p>
+
+              <!-- 4 Minimal Line-Art Equipment Icon Cards -->
+              <div class="equipment-icons mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <a href="#/equipment" class="group rounded-xl border border-hairline bg-white hover:border-ink p-4 flex flex-col items-center text-center transition-colors">
+                  <svg viewBox="0 0 48 48" class="w-10 h-10 stroke-ink fill-none" stroke-width="1.3">
+                    <rect x="16" y="14" width="16" height="22" rx="4" />
+                    <line x1="24" y1="7" x2="24" y2="28" />
+                    <line x1="20" y1="7" x2="28" y2="7" />
+                    <line x1="18" y1="28" x2="30" y2="28" />
+                    <line x1="18" y1="36" x2="15" y2="42" />
+                    <line x1="30" y1="36" x2="33" y2="42" />
+                  </svg>
+                  <span class="mt-2.5 text-[11px] font-medium text-ink">Reactors</span>
+                </a>
+                <a href="#/equipment" class="group rounded-xl border border-hairline bg-white hover:border-ink p-4 flex flex-col items-center text-center transition-colors">
+                  <svg viewBox="0 0 48 48" class="w-10 h-10 stroke-ink fill-none" stroke-width="1.3">
+                    <rect x="12" y="12" width="10" height="26" rx="2" />
+                    <rect x="26" y="16" width="10" height="22" rx="4" />
+                    <path d="M 17 12 L 17 8 L 31 8 L 31 16" />
+                    <line x1="22" y1="25" x2="26" y2="25" />
+                  </svg>
+                  <span class="mt-2.5 text-[11px] font-medium text-ink">Evaporators</span>
+                </a>
+                <a href="#/equipment" class="group rounded-xl border border-hairline bg-white hover:border-ink p-4 flex flex-col items-center text-center transition-colors">
+                  <svg viewBox="0 0 48 48" class="w-10 h-10 stroke-ink fill-none" stroke-width="1.3">
+                    <rect x="19" y="6" width="10" height="34" rx="4" />
+                    <line x1="20" y1="14" x2="28" y2="14" />
+                    <line x1="20" y1="22" x2="28" y2="22" />
+                    <line x1="20" y1="30" x2="28" y2="30" />
+                    <line x1="14" y1="40" x2="34" y2="40" />
+                  </svg>
+                  <span class="mt-2.5 text-[11px] font-medium text-ink">Distillation</span>
+                </a>
+                <a href="#/equipment" class="group rounded-xl border border-hairline bg-white hover:border-ink p-4 flex flex-col items-center text-center transition-colors">
+                  <svg viewBox="0 0 48 48" class="w-10 h-10 stroke-ink fill-none" stroke-width="1.3">
+                    <rect x="8" y="18" width="32" height="12" rx="4" />
+                    <line x1="14" y1="22" x2="34" y2="22" stroke-dasharray="2 2" />
+                    <line x1="14" y1="26" x2="34" y2="26" stroke-dasharray="2 2" />
+                    <line x1="14" y1="30" x2="14" y2="38" />
+                    <line x1="34" y1="30" x2="34" y2="38" />
+                  </svg>
+                  <span class="mt-2.5 text-[11px] font-medium text-ink">Exchangers</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Original SEMCO project photographs -->
+          <figure class="project-gallery" aria-label="SEMCO projects" aria-roledescription="carousel">
+            <img class="current" src="media/50-kld-mee-tvr-evaporator-plant.webp" alt="50 KLD multi-effect evaporator plant" loading="lazy">
+            <img src="media/10-kld-mvr-evaporator-skid.webp" alt="10 KLD MVR evaporator skid" loading="lazy">
+            <img src="media/stainless-shell-and-tube-heat-exchanger.webp" alt="Stainless steel shell and tube heat exchanger" loading="lazy">
+            <img src="media/heavy-process-vessel-dispatch.webp" alt="Process vessel ready for dispatch" loading="lazy">
+            <img src="media/chemical-process-plant-structure.webp" alt="Chemical process plant structure" loading="lazy">
+            <figcaption>50 KLD multi-effect evaporator plant</figcaption>
+            <nav aria-label="Slideshow controls">
+              <output aria-live="off">1 / 5</output>
+              <button type="button" data-step="-1" aria-label="Previous photo">←</button>
+              <button type="button" data-play aria-label="Pause slideshow">Ⅱ</button>
+              <button type="button" data-step="1" aria-label="Next photo">→</button>
+            </nav>
+          </figure>
+          <script src="gallery.js" defer></script>
+        </div>
+      </section>
+
+      <!-- PROJECT_ENQUIRY -->
+
+      <section class="closing" aria-labelledby="closing-title">
+        <h2 id="closing-title">Your next plant<br />can run as one</h2>
+        <video id="footerVideo" src="media/SEMCO-loop.mp4" poster="media/closing-poster.webp"
+          muted loop playsinline preload="none" aria-label="SEMCO process plant walkthrough"></video>
+        <div class="closing-contact">
+          <a href="mailto:enquiry@semcogroups.com">enquiry@semcogroups.com &#8599;</a>
+          <span>&copy; 2026 SEMCO. All rights reserved.</span>
+        </div>
+      </section>
+      <script>
+        {
+          const film = document.getElementById('footerVideo')
+          const motion = matchMedia('(prefers-reduced-motion: reduce)')
+          let visible = false
+          function syncFilm() {
+            if (visible && !document.hidden && !motion.matches) film.play().catch(() => {})
+            else film.pause()
+          }
+          new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting
+            syncFilm()
+          }, {rootMargin:'240px'}).observe(film)
+          motion.addEventListener('change', syncFilm)
+          document.addEventListener('visibilitychange',syncFilm)
+        }
+      </script>
+
+      <nav class="explore" aria-labelledby="explore-title">
+        <h2 id="explore-title">Explore SEMCO</h2>
+        <div class="explore-links">
+          <a href="#/platform">
+            <span>Process platform</span>
+            <i data-lucide="arrow-up-right"></i>
+          </a>
+          <a href="#/equipment">
+            <span>Equipment</span>
+            <i data-lucide="arrow-up-right"></i>
+          </a>
+          <a href="#/industries">
+            <span>Industries</span>
+            <i data-lucide="arrow-up-right"></i>
+          </a>
+        </div>
+      </nav>
+    </section>
+
+    <!-- ==================== PAGE 2: PLATFORM ==================== -->
+    <section id="page-platform" class="page-view">
+      <div class="py-16 sm:py-24 border-b border-hairline grid-bg">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+          <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite eyebrow-dot mb-4">Platform</div>
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div class="max-w-2xl">
+              <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.04] text-ink">
+                One bottleneck can slow the whole plant
+              </h1>
+              <p class="mt-4 text-sm sm:text-base text-graphite leading-relaxed">
+                We engineer, fabricate, and integrate every stage of your process line—so reaction, separation, evaporation, and drying run as one coordinated system.
+              </p>
+            </div>
+            <div class="platform-switch">
+              <button type="button" id="viewWholeLineBtn" class="px-4 py-2 text-xs font-medium bg-ink text-paper transition-colors">Whole line</button>
+              <a href="#/equipment" class="px-4 py-2 text-xs font-medium text-graphite hover:text-ink transition-colors">Inspect equipment</a>
+            </div>
+          </div>
+
+          <div class="mt-10 flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-graphite mb-3">
+            <span>Continuous process flow &rarr;</span>
+            <span class="hidden sm:inline text-graphite/70">Illustrative layout, not live telemetry</span>
+          </div>
+
+          <div class="stages grid sm:grid-cols-2 lg:grid-cols-4">
+            <button type="button" data-stage="0" class="stage-node active text-left p-6 border-b sm:border-r lg:border-b-0 border-hairline transition-colors">
+              <div class="stage-meta font-mono text-[11px] uppercase tracking-widest flex items-center justify-between"><span>01 &middot; Reaction</span><span>↗</span></div>
+              <div class="mt-5 text-lg font-medium tracking-tight">Reactors &amp; Mixing</div>
+              <div class="stage-meta mt-1.5 text-xs leading-relaxed">Jacketed &amp; limpet coil reactors with custom top-entry agitators</div>
+              <div class="mt-6 pt-4 border-t border-current/15 font-mono text-[11px] flex items-center justify-between"><span>SS / MS / Alloys</span><span class="text-signal font-semibold">Stage 01</span></div>
+            </button>
+            <button type="button" data-stage="1" class="stage-node text-left p-6 border-b lg:border-r lg:border-b-0 border-hairline hover:bg-stonebase/60 transition-colors">
+              <div class="stage-meta font-mono text-[11px] uppercase tracking-widest text-graphite flex items-center justify-between"><span>02 &middot; Separation</span><span>↗</span></div>
+              <div class="mt-5 text-lg font-medium tracking-tight">Distillation &amp; Heat</div>
+              <div class="stage-meta mt-1.5 text-xs text-graphite leading-relaxed">Packed/tray columns, solvent recovery, TEMA heat exchangers</div>
+              <div class="mt-6 pt-4 border-t border-current/15 font-mono text-[11px] flex items-center justify-between"><span>TEMA Design</span><span class="text-signal font-semibold">Stage 02</span></div>
+            </button>
+            <button type="button" data-stage="2" class="stage-node text-left p-6 border-b sm:border-b-0 sm:border-r border-hairline hover:bg-stonebase/60 transition-colors">
+              <div class="stage-meta font-mono text-[11px] uppercase tracking-widest text-graphite flex items-center justify-between"><span>03 &middot; Evaporation</span><span>↗</span></div>
+              <div class="mt-5 text-lg font-medium tracking-tight">MEE &amp; MVR Systems</div>
+              <div class="stage-meta mt-1.5 text-xs text-graphite leading-relaxed">Multi-effect, TVR, forced circulation &amp; falling film evaporators</div>
+              <div class="mt-6 pt-4 border-t border-current/15 font-mono text-[11px] flex items-center justify-between"><span>Low Steam Use</span><span class="text-signal font-semibold">Stage 03</span></div>
+            </button>
+            <button type="button" data-stage="3" class="stage-node text-left p-6 hover:bg-stonebase/60 transition-colors">
+              <div class="stage-meta font-mono text-[11px] uppercase tracking-widest text-graphite flex items-center justify-between"><span>04 &middot; Drying &amp; ZLD</span><span>↗</span></div>
+              <div class="mt-5 text-lg font-medium tracking-tight">ATFD, RVPD &amp; ZLD</div>
+              <div class="stage-meta mt-1.5 text-xs text-graphite leading-relaxed">Concentrate to powder with complete Zero Liquid Discharge</div>
+              <div class="mt-6 pt-4 border-t border-current/15 font-mono text-[11px] flex items-center justify-between"><span>Turnkey ZLD</span><span class="text-signal font-semibold">Stage 04</span></div>
+            </button>
+          </div>
+
+          <div id="stageInspector" class="border-x border-b border-hairline bg-ink text-paper p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div>
+              <div id="stageBadge" class="font-mono text-[11px] uppercase tracking-widest text-signal">Stage 01 &middot; Reaction</div>
+              <h2 id="stageTitle" class="mt-2 text-2xl font-medium tracking-tight">Chemical Reactors &amp; Top-Entry Agitators</h2>
+              <p id="stageDesc" class="mt-2 text-sm text-neutral-400 max-w-2xl leading-relaxed">
+                High-precision fabrication of jacketed and limpet coil reactors in SS, MS, and special alloys—paired with agitators sized specifically for your viscosity, heat transfer, and mixing duty.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <div id="stageSpecs" class="font-mono text-[11px] uppercase tracking-wider px-3.5 py-2 border border-white/15 bg-white/5 text-neutral-200">SS / MS / Alloys</div>
+              <button type="button" id="stageQuoteBtn" class="px-5 py-2.5 bg-paper hover:bg-signal hover:text-paper text-ink text-xs font-medium tracking-wide transition-colors">Request spec sheet</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manifesto + 3-Step Method -->
+      <div class="py-20 sm:py-28 bg-ink text-paper">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+          <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400 eyebrow-dot mb-8">One-roof EPC model</div>
+          <h2 class="text-3xl sm:text-5xl lg:text-[58px] font-medium tracking-[-0.04em] leading-[1.06] max-w-5xl">
+            From design to fabrication, civil works to commissioning,
+            <span class="text-neutral-400">SEMCO builds every layer of your industrial plant.</span>
+          </h2>
+          <div class="features method mt-16">
+            <div class="p-8 border-b md:border-b-0 md:border-r border-neutral-800">
+              <div class="font-mono text-[11px] uppercase tracking-widest text-signal">Design</div>
+              <h3 class="mt-4 text-xl font-medium tracking-tight">First-principles engineering</h3>
+              <p class="mt-2.5 text-sm text-neutral-400 leading-relaxed">IIT Kanpur &amp; IIT BHU alumni solve process bottlenecks before steel is ever cut—optimizing steam, vacuum, and CAPEX.</p>
+            </div>
+            <div class="p-8 border-b md:border-b-0 md:border-r border-neutral-800">
+              <div class="font-mono text-[11px] uppercase tracking-widest text-signal">Build</div>
+              <h3 class="mt-4 text-xl font-medium tracking-tight">Four own factories</h3>
+              <p class="mt-2.5 text-sm text-neutral-400 leading-relaxed">Process equipment, vacuum skids, PEB steel structures, and civil infrastructure fabricated and synchronized under one roof.</p>
+            </div>
+            <div class="p-8">
+              <div class="font-mono text-[11px] uppercase tracking-widest text-signal">Commission</div>
+              <h3 class="mt-4 text-xl font-medium tracking-tight">Beyond handover</h3>
+              <p class="mt-2.5 text-sm text-neutral-400 leading-relaxed">Full erection, performance trials, and ongoing plant audits by ex-McKinsey and IIT specialists to reduce operating costs.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: EQUIPMENT ==================== -->
+    <section id="page-equipment" class="page-view">
+      <div class="py-16 sm:py-24 bg-stonebase">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div class="max-w-2xl">
+              <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite eyebrow-dot mb-4">Equipment &middot; Made in Pune &amp; Solapur</div>
+              <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.04] text-ink">Engineered process systems</h1>
+            </div>
+            <div class="w-full lg:w-80 relative">
+              <i data-lucide="search" class="w-4 h-4 text-graphite absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="equipmentSearch" type="search" placeholder="Search (e.g. MVR, ZLD, reactor)..." class="w-full pl-10 pr-4 py-2.5 border border-hairline bg-paper text-sm text-ink focus:outline-none focus:border-ink" />
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div id="equipmentFilters" class="flex flex-wrap gap-2">
+              <button type="button" data-filter="all" class="tab-btn active px-4 py-2 text-xs font-medium border border-hairline bg-paper text-graphite transition-colors">All (37)</button>
+              <button type="button" data-filter="evaporation" class="tab-btn px-4 py-2 text-xs font-medium border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Evaporation &amp; ZLD</button>
+              <button type="button" data-filter="drying" class="tab-btn px-4 py-2 text-xs font-medium border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Drying &amp; Separation</button>
+              <button type="button" data-filter="reaction" class="tab-btn px-4 py-2 text-xs font-medium border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Reaction &amp; Heat</button><button type="button" data-filter="other" class="tab-btn px-4 py-2 text-xs font-medium border border-hairline">Utilities &amp; Controls</button>
+            </div>
+            <button type="button" id="togglePerfPanel" class="inline-flex items-center gap-2 px-3.5 py-2 border border-hairline bg-paper hover:border-ink font-mono text-[11px] uppercase tracking-wider text-ink transition-colors self-start md:self-auto">
+              <span class="w-1.5 h-1.5 bg-signal"></span>
+              System Specs (7/7)
+              <span id="cacheStatusBadge" class="px-1.5 py-0.5 bg-stonebase text-graphite text-[10px] font-semibold">MISS</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-graphite"></i>
+            </button>
+          </div>
+
+          <div id="perfPanel" class="hidden mt-4 bg-ink text-paper p-6 border border-neutral-800">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-800">
+              <div>
+                <h2 class="text-sm font-medium">Live Performance Stack</h2>
+                <p class="text-xs text-neutral-400">Browser optimizations live now; Redis &amp; Brotli note server/CDN behavior on deploy.</p>
+              </div>
+              <button type="button" id="clearCacheBtn" class="px-3 py-1.5 border border-neutral-700 hover:border-signal font-mono text-[11px] uppercase text-paper transition-colors self-start sm:self-auto">Clear Cache</button>
+            </div>
+            <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-[11px]">
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">Redis Caching</span><span class="text-signal">Simulated</span></div><p class="mt-1 text-neutral-400" id="perfCacheStats">Hits: 0 · Misses: 0 (60s TTL)</p></div>
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">Debounce Search</span><span class="text-neutral-400">Live</span></div><p class="mt-1 text-neutral-400" id="perfDebounceStats">250ms · 0 keys → 0 searches</p></div>
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">Paginate API</span><span class="text-neutral-400">Live</span></div><p class="mt-1 text-neutral-400" id="perfPageStats">Page 1 of 2 (6 / page)</p></div>
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">Fix N+1 Queries</span><span class="text-neutral-400">Live</span></div><p class="mt-1 text-neutral-400" id="perfQueryStats">1 batched Map lookup</p></div>
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">Lazy-load Images</span><span class="text-neutral-400">Live</span></div><p class="mt-1 text-neutral-400">Below-the-fold native lazy load</p></div>
+              <div class="border border-neutral-800 p-3"><div class="flex items-center justify-between"><span class="text-white">WebP Photos</span><span class="text-neutral-400">Live</span></div><p class="mt-1 text-neutral-400" id="perfWebpStats">Embedded WebP assets</p></div>
+              <div class="border border-neutral-800 p-3 sm:col-span-2"><div class="flex items-center justify-between"><span class="text-white">Brotli Compression</span><span class="text-neutral-300">Build / CDN</span></div><p class="mt-1 text-neutral-400" id="perfBrotliStats">Auto-enabled on Netlify/Cloudflare HTTP delivery</p></div>
+            </div>
+          </div>
+
+          <div id="equipmentGrid" class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3"></div>
+
+          <div id="equipmentEmpty" class="hidden mt-8 border border-dashed border-hairline bg-paper p-12 text-center min-h-[260px] flex flex-col items-center justify-center card-enter">
+            <div class="w-11 h-11 border border-hairline bg-stonebase text-graphite flex items-center justify-center mb-3"><i data-lucide="search-x" class="w-5 h-5"></i></div>
+            <h3 id="emptyTitle" class="text-base font-medium text-ink">No matching equipment found</h3>
+            <p class="mt-1 text-xs text-graphite max-w-sm">Try clearing your search or select a common system below.</p>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" data-quick-search="MVR" class="px-3 py-1.5 border border-hairline bg-stonebase hover:border-ink text-ink text-xs font-medium transition-colors">Try "MVR"</button>
+              <button type="button" data-quick-search="ZLD" class="px-3 py-1.5 border border-hairline bg-stonebase hover:border-ink text-ink text-xs font-medium transition-colors">Try "ZLD"</button>
+              <button type="button" data-quick-search="Reactor" class="px-3 py-1.5 border border-hairline bg-stonebase hover:border-ink text-ink text-xs font-medium transition-colors">Try "Reactor"</button>
+              <button type="button" id="resetEquipmentBtn" class="px-3.5 py-1.5 bg-ink text-paper text-xs font-medium hover:bg-signal transition-colors">Reset filters</button>
+            </div>
+          </div>
+
+          <div id="paginationBar" class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 font-mono text-[11px] uppercase tracking-wider text-graphite">
+              <span id="pageSummary">Showing 1–6 of 12</span>
+              <select id="pageSizeSelect" aria-label="Items per page" class="px-2.5 py-1 border border-hairline bg-paper text-ink focus:outline-none focus:border-ink">
+                <option value="6" selected>6 / page</option>
+                <option value="12">12 / page</option>
+              </select>
+            </div>
+            <div id="pageButtons" class="flex items-center gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: INDUSTRIES ==================== -->
+    <section id="page-industries" class="page-view">
+      <div class="py-16 sm:py-24 bg-paper">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+          <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite eyebrow-dot mb-4">Built around your operation</div>
+          <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.04] text-ink max-w-3xl">
+            From specialty chemicals to turnkey steel structures
+          </h1>
+<a href="directory.html#Technologies" class="route-action">All process technologies ↗</a>
+
+          <div class="mt-10 flex flex-wrap gap-2">
+            <button type="button" data-ind="0" class="industry-tab active px-4 py-2.5 border border-hairline bg-stonebase font-mono text-[11px] uppercase tracking-wider transition-colors">01 &nbsp;Process &amp; Vacuum</button>
+            <button type="button" data-ind="1" class="industry-tab px-4 py-2.5 border border-hairline bg-stonebase text-graphite hover:border-ink font-mono text-[11px] uppercase tracking-wider transition-colors">02 &nbsp;Chemicals &amp; Pharma</button>
+            <button type="button" data-ind="2" class="industry-tab px-4 py-2.5 border border-hairline bg-stonebase text-graphite hover:border-ink font-mono text-[11px] uppercase tracking-wider transition-colors">03 &nbsp;PEB &amp; Infrastructure</button>
+          </div>
+
+          <div class="division mt-8 grid lg:grid-cols-12">
+            <div class="lg:col-span-7 overflow-hidden bg-ink border-b lg:border-b-0 lg:border-r border-hairline">
+              <img id="industryImg" src="media/10-kld-mvr-evaporator-skid.webp" width="900" height="675" loading="lazy" decoding="async" alt="SEMCO industrial division visual" class="w-full h-[300px] sm:h-[420px] object-cover object-center transition-opacity duration-300" />
+            </div>
+            <div class="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-between bg-paper">
+              <div>
+                <div id="industryMeta" class="font-mono text-[11px] uppercase tracking-widest text-signal">01 / SemcoRP Process &amp; Vacuum</div>
+                <h2 id="industryTitle" class="mt-3 text-2xl sm:text-3xl font-medium tracking-tight text-ink">Process Equipment &amp; Dry-Screw Vacuum</h2>
+                <p id="industryDesc" class="mt-3 text-sm text-graphite leading-relaxed">High-precision fabrication of ATFE, ATFD, SPDU, LLE, heat exchangers, distillation columns, and oil-free dry-screw vacuum systems built for continuous industrial uptime.</p>
+                <div id="industryTags" class="mt-6 flex flex-wrap gap-2 font-mono text-[11px]">
+                  <span class="px-2.5 py-1 border border-hairline bg-stonebase text-ink">ATFE &amp; ATFD</span>
+                  <span class="px-2.5 py-1 border border-hairline bg-stonebase text-ink">SPDU</span>
+                  <span class="px-2.5 py-1 border border-hairline bg-stonebase text-ink">Dry-Screw Vacuum</span>
+                  <span class="px-2.5 py-1 border border-hairline bg-stonebase text-ink">Distillation</span>
+                </div>
+              </div>
+              <div class="mt-8 pt-6 border-t border-hairline flex items-center justify-between">
+                <span id="industrySectors" class="text-xs text-graphite">Pharma &middot; Specialty Chemicals &middot; Surfactants</span>
+                <a href="#/contact" class="text-xs font-medium text-ink hover:text-signal inline-flex items-center gap-1 transition-colors">Enquire <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8 Turnkey Process Chemistries -->
+          <div class="mt-16 pt-12 border-t border-hairline">
+            <h2 class="section-title">Turnkey plants, by chemistry</h2>
+            <div class="features chemistry">
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-01</div><div class="mt-2 font-medium text-sm text-ink">Ethoxylation</div><p class="mt-1 text-xs text-graphite">Ethoxylated alkanolamides &amp; esters</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-02</div><div class="mt-2 font-medium text-sm text-ink">Mild Surfactants</div><p class="mt-1 text-xs text-graphite">CDEA, CMEA, CAPB, amine oxides</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-03</div><div class="mt-2 font-medium text-sm text-ink">Sulphonation</div><p class="mt-1 text-xs text-graphite">Alkyl sulphates (SLS, SLES) &amp; salts</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-04</div><div class="mt-2 font-medium text-sm text-ink">Quats &amp; Conditioners</div><p class="mt-1 text-xs text-graphite">BKC, esterquats, Polyquaternium-7</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-05</div><div class="mt-2 font-medium text-sm text-ink">Esters &amp; Acid Chlorides</div><p class="mt-1 text-xs text-graphite">Esterification &amp; chlorination</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-06</div><div class="mt-2 font-medium text-sm text-ink">Home &amp; Personal Care</div><p class="mt-1 text-xs text-graphite">Soap, syndet bars &amp; blending</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-07</div><div class="mt-2 font-medium text-sm text-ink">Oils &amp; Renewables</div><p class="mt-1 text-xs text-graphite">RRBO re-refining, cardanol, pyrolysis</p></div>
+              <div class="p-5 border-r border-b border-hairline"><div class="font-mono text-[10px] text-graphite">T-08</div><div class="mt-2 font-medium text-sm text-ink">Water &amp; Solvents</div><p class="mt-1 text-xs text-graphite">ZLD &amp; solvent recovery plants</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 5: ABOUT ==================== -->
+    <section id="page-about" class="page-view">
+      <div class="py-16 sm:py-24 bg-stonebase">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+          <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite eyebrow-dot mb-4">About SEMCO &middot; Since 2008</div>
+
+          <div class="grid lg:grid-cols-12 gap-10 items-end pb-14 border-b border-hairline">
+            <div class="lg:col-span-7">
+              <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.04] text-ink">
+                18+ years of industrial engineering &amp; manufacturing excellence
+              </h1>
+            </div>
+            <div class="lg:col-span-5">
+              <p class="text-sm text-graphite leading-relaxed">
+                Founded in 2008 and led by IIT Kanpur and IIT BHU alumni—including a former McKinsey consultant—SEMCO delivers ISO 9001:2015 and ISO 45001:2018 certified turnkey plants, process equipment, and infrastructure from four factories in Pune and Solapur.
+              </p>
+              <a href="about.html" class="route-action">Company profile ↗</a>
+            </div>
+          </div>
+
+          <img class="works" src="media/about-facility.webp" alt="Industrial manufacturing facility" loading="lazy">
+          <div class="mt-14">
+            <h2 class="section-title">Six strategic pillars</h2>
+            <div class="features pillars">
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">01</div><h2 class="mt-3 text-lg font-medium text-ink">IITian-Led Innovation</h2><p class="mt-2 text-xs text-graphite leading-relaxed">First-principles thinking from IIT alumni to solve complex bottlenecks that standard designs overlook.</p></div>
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">02</div><h2 class="mt-3 text-lg font-medium text-ink">18+ Years of Mastery</h2><p class="mt-2 text-xs text-graphite leading-relaxed">Nearly two decades ensuring every piece of equipment meets global standards of safety and durability.</p></div>
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">03</div><h2 class="mt-3 text-lg font-medium text-ink">"One-Roof" Integrated Model</h2><p class="mt-2 text-xs text-graphite leading-relaxed">Civil engineering, PEB structures, and process equipment under one roof to eliminate interface risks.</p></div>
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">04</div><h2 class="mt-3 text-lg font-medium text-ink">Concept to Commissioning</h2><p class="mt-2 text-xs text-graphite leading-relaxed">Full project lifecycle ownership—from feasibility and basic engineering to commissioning and trials.</p></div>
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">05</div><h2 class="mt-3 text-lg font-medium text-ink">Value-Engineered CAPEX</h2><p class="mt-2 text-xs text-graphite leading-relaxed">Competitive capital cost through optimized material science and lean factory fabrication.</p></div>
+              <div class="p-7 border-r border-b border-hairline"><div class="font-mono text-[11px] text-signal">06</div><h2 class="mt-3 text-lg font-medium text-ink">Beyond Commissioning</h2><p class="mt-2 text-xs text-graphite leading-relaxed">Process audits by IIT alumni and ex-McKinsey experts to reduce operating costs long after handover.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 6: CONTACT ==================== -->
+    <section id="page-contact" class="page-view">
+      <div class="py-16 sm:py-24 bg-stonebase">
+        <div class="max-w-[1400px] mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-12">
+          <div class="lg:col-span-5">
+
+            <div class="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite eyebrow-dot mb-4">Contact</div>
+            <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.04] text-ink">
+              Discuss your project with SEMCO
+            </h1>
+            <p class="mt-4 text-sm text-graphite leading-relaxed max-w-md">
+              Our engineers in Ravet, Pimpri-Chinchwad review every inquiry directly and propose practical first steps.
+            </p>
+            <a class="route-action" href="locations.html">Our locations ↗</a>
+          <div class="mt-10 space-y-4 font-mono text-xs text-ink">
+              <div class="pt-4 border-t border-hairline"><span class="block text-[10px] uppercase tracking-widest text-graphite mb-1">Phone</span><a href="tel:+919684011611" class="hover:text-signal transition-colors">+91 9684011611</a></div>
+              <div class="pt-4 border-t border-hairline"><span class="block text-[10px] uppercase tracking-widest text-graphite mb-1">Email</span><a href="mailto:enquiry@semcogroups.com" class="hover:text-signal transition-colors">enquiry@semcogroups.com</a></div>
+              <div class="pt-4 border-t border-hairline"><span class="block text-[10px] uppercase tracking-widest text-graphite mb-1">Headquarters</span><span class="font-sans text-xs text-graphite leading-relaxed block">Office No. 302, 3rd Floor, ACE AURUM II, Opp. Sentosa Resort, Ravet, Pimpri-Chinchwad, Pune – 412101, Maharashtra, India</span></div>
+            </div>
+          </div>
+          <div class="lg:col-span-7">
+            <form id="inlineContactForm" class="border border-hairline bg-paper p-6 sm:p-10 space-y-5">
+              <div class="grid sm:grid-cols-2 gap-5">
+                <div><label for="cName" class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-2">Name *</label><input id="cName" type="text" required placeholder="Your full name" class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm text-ink focus:outline-none focus:border-ink" /></div>
+                <div><label for="cPhone" class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-2">Phone number</label><input id="cPhone" type="tel" placeholder="+91 ..." class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm text-ink focus:outline-none focus:border-ink" /></div>
+              </div>
+              <div><label for="cEmail" class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-2">Work email *</label><input id="cEmail" type="email" required placeholder="name@company.com" class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm text-ink focus:outline-none focus:border-ink" /></div>
+              <div><label for="cMsg" class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-2">Your requirement</label><textarea id="cMsg" rows="4" placeholder="Share equipment type, capacity, feedstock, or target timeline..." class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm text-ink focus:outline-none focus:border-ink"></textarea></div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-graphite">Review and send in your email app.</span>
+                <button type="submit" class="px-7 py-3 bg-ink hover:bg-signal text-paper text-xs font-medium tracking-wide transition-colors">Create email draft ↗</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Closing Footer -->
+  <footer class="bg-ink text-paper pb-10">
+    <!-- ENGINEER_INVITE -->
+    <div class="max-w-[1400px] mx-auto px-5 sm:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div class="flex flex-wrap gap-5 font-mono text-[11px] uppercase tracking-wider text-neutral-400">
+          <a href="#/" class="hover:text-paper transition-colors">Home</a>
+          <a href="#/platform" class="hover:text-paper transition-colors">Platform</a>
+          <a href="#/equipment" class="hover:text-paper transition-colors">Equipment</a>
+          <a href="#/industries" class="hover:text-paper transition-colors">Industries</a>
+          <a href="vacuum.html">Vacuum Pumps</a>
+          <a href="projects.html">PEB Projects</a>
+          <a href="#/about" class="hover:text-paper transition-colors">About</a>
+          <a href="#/contact" class="hover:text-paper transition-colors">Contact</a>
+<a href="directory.html" class="block py-2 text-sm hover:underline">All resources ↗</a>
+        </div>
+      </div>
+      <div class="mt-14 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-neutral-400">
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="bg-white rounded-md px-3 py-1.5 inline-flex items-center shadow-xs">
+            <img src="media/42e2c7391e12.webp" width="84" height="79" loading="lazy" decoding="async" alt="SEMCO — Solving Today, Shaping Tomorrow" class="h-11 w-auto object-contain" />
+          </div>
+          <span>&copy; 2026 SEMCO &middot; ISO 9001:2015 &amp; ISO 45001:2018</span>
+        </div>
+        <div class="font-mono text-[11px] uppercase tracking-wider">
+          <a href="mailto:enquiry@semcogroups.com" class="hover:text-paper transition-colors">enquiry@semcogroups.com</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Shortlist Drawer -->
+  <div id="shortlistDrawer" class="fixed inset-0 z-50 hidden justify-end bg-black/60 backdrop-blur-xs">
+    <div class="bg-paper w-full max-w-md h-full shadow-2xl flex flex-col border-l border-hairline">
+      <div class="px-6 py-4 bg-ink text-paper flex items-center justify-between">
+        <div>
+          <h3 class="font-medium text-sm">Project Shortlist</h3>
+          <p class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Saved on this device</p>
+        </div>
+        <button type="button" id="closeShortlistBtn" aria-label="Close shortlist" class="p-1.5 text-neutral-400 hover:text-paper"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="shortlistBody" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+      <div class="p-5 border-t border-hairline bg-stonebase flex items-center justify-between gap-3">
+        <button type="button" id="clearShortlistBtn" class="px-3.5 py-2 text-xs font-medium text-graphite hover:text-ink transition-colors">Clear all</button>
+        <button type="button" id="quoteShortlistBtn" class="flex-1 px-4 py-2.5 bg-ink hover:bg-signal text-paper text-xs font-medium tracking-wide transition-colors">Request Quote for Shortlist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quote Modal -->
+  <div id="quoteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="bg-paper max-w-lg w-full overflow-hidden border border-hairline shadow-2xl">
+      <div class="px-6 py-4 bg-ink text-paper flex items-center justify-between">
+        <div>
+          <h3 class="font-medium text-base">Request a Project Quote</h3>
+          <p class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Review and send in your email app</p>
+        </div>
+        <button type="button" id="closeQuoteModal" aria-label="Close modal" class="p-1.5 text-neutral-400 hover:text-paper"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="quoteForm" class="p-6 space-y-4">
+        <div><label class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-1.5" for="qName">Full Name *</label><input id="qName" type="text" required placeholder="e.g. Rajesh Kulkarni" class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm focus:outline-none focus:border-ink" /></div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div><label class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-1.5" for="qEmail">Work Email *</label><input id="qEmail" type="email" required placeholder="name@company.com" class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm focus:outline-none focus:border-ink" /></div>
+          <div><label class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-1.5" for="qTopic">Interest Area</label>
+            <select id="qTopic" class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm focus:outline-none focus:border-ink">
+              <option>Turnkey Process Plant</option><option>SemcoRP Process &amp; Vacuum</option><option>Multi-Effect / MVR Evaporator</option><option>Zero Liquid Discharge (ZLD)</option><option>SEMCO Projects (PEB)</option><option>Vacuum Systems</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="block font-mono text-[10px] uppercase tracking-widest text-graphite mb-1.5" for="qNotes">Project Brief</label><textarea id="qNotes" rows="3" placeholder="Share capacity, feedstock, or timeline..." class="w-full px-3.5 py-2.5 border border-hairline bg-stonebase/40 text-sm focus:outline-none focus:border-ink"></textarea></div>
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="cancelQuoteBtn" class="px-4 py-2 text-xs font-medium text-graphite hover:text-ink">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 bg-ink hover:bg-signal text-paper text-xs font-medium tracking-wide transition-colors">Create email draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-ink text-paper px-4 py-3 border border-neutral-700 shadow-xl flex items-start gap-3">
+    <span class="w-2 h-2 bg-signal mt-1.5 shrink-0"></span>
+    <div>
+      <div class="text-xs font-semibold" id="toastTitle">Saved</div>
+      <div class="text-[11px] text-neutral-400 mt-0.5" id="toastMsg">Updated instantly.</div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== MULTI-PAGE HASH ROUTER ====================
+    const ROUTES = {
+      '/': 'page-home',
+      '/platform': 'page-platform',
+      '/equipment': 'page-equipment',
+      '/industries': 'page-industries',
+      '/about': 'page-about',
+      '/contact': 'page-contact'
+    };
+
+    function getRoute() {
+      const raw = (window.location.hash || '#/').replace(/^#/, '');
+      return ROUTES[raw] ? raw : '/';
+    }
+
+    function renderRoute() {
+      const route = getRoute();
+      const targetId = ROUTES[route];
+      const topic = {'/platform':'the process platform','/industries':'turnkey plants','/equipment':'process equipment','/about':'SEMCO capabilities'}[route] || 'a turnkey project or equipment';
+      const chat = document.querySelector('.engineer-invite a[href^="https://wa.me/"]');
+      const url = new URL(chat.href);
+      url.searchParams.set('text', 'Hello SEMCO, I have an enquiry about ' + topic + '.');
+      chat.href = url.href;
+      document.querySelectorAll('.page-view').forEach(el => {
+        el.classList.toggle('active', el.id === targetId);
+      });
+      document.querySelectorAll('.nav-pill').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('data-route') === route);
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (route === '/equipment') renderEquipment();
+    }
+
+    window.addEventListener('hashchange', renderRoute);
+
+    const film = document.getElementById('heroVideo');
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    let heroVisible = false;
+    new IntersectionObserver(([entry])=>{
+      heroVisible=entry.isIntersecting;
+      updateFilm();
+    }).observe(film);
+    document.addEventListener('visibilitychange',updateFilm);
+    function updateFilm(){
+      if(!heroVisible || document.hidden || motionPreference.matches || getRoute() !== '/') film.pause();
+      else film.play().catch(()=>{});
+    }
+    motionPreference.addEventListener('change',updateFilm);
+    window.addEventListener('hashchange',updateFilm);
+    updateFilm();
+
+    // ==================== STAGE INSPECTOR ====================
+    const STAGES = [
+      { badge: 'Stage 01 · Reaction', title: 'Chemical Reactors & Top-Entry Agitators', desc: 'High-precision fabrication of jacketed and limpet coil reactors in SS, MS, and special alloys—paired with agitators sized specifically for your viscosity, heat transfer, and mixing duty.', specs: 'SS / MS / Alloys', topic: 'Chemical reactor' },
+      { badge: 'Stage 02 · Separation', title: 'Distillation Columns & Heat Exchangers', desc: 'Packed and tray distillation columns for high-purity solvent recovery, integrated with TEMA-compliant shell-and-tube condensers, coolers, and reboilers.', specs: 'TEMA Compliant', topic: 'Distillation column' },
+      { badge: 'Stage 03 · Evaporation', title: 'MEE, MVR & Falling Film Evaporators', desc: 'Double to sextuple effect evaporators with TVR and mechanical vapour recompression (MVR) engineered to cut steam consumption and handle heat-sensitive or scaling feeds.', specs: 'Low Steam Duty', topic: 'MVR evaporator' },
+      { badge: 'Stage 04 · Drying & ZLD', title: 'ATFD, RVPD & Turnkey ZLD Plants', desc: 'Final stage drying converting concentrates to dry powder with agitated thin film dryers (ATFD), rotary vacuum paddle dryers (RVPD), and complete zero liquid discharge plants.', specs: 'Concept to Powder', topic: 'Zero liquid discharge (ZLD) plant' }
+    ];
+    let activeStageIdx = 0;
+    document.querySelectorAll('.stage-node').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeStageIdx = Number(btn.getAttribute('data-stage'));
+        const st = STAGES[activeStageIdx];
+        document.querySelectorAll('.stage-node').forEach(b => b.classList.toggle('active', Number(b.getAttribute('data-stage')) === activeStageIdx));
+        document.getElementById('stageBadge').textContent = st.badge;
+        document.getElementById('stageTitle').textContent = st.title;
+        document.getElementById('stageDesc').textContent = st.desc;
+        document.getElementById('stageSpecs').textContent = st.specs;
+      });
+    });
+    document.getElementById('stageQuoteBtn').addEventListener('click', () => openModal(STAGES[activeStageIdx].topic));
+    document.getElementById('viewWholeLineBtn').addEventListener('click', () => {
+      document.getElementById('stageInspector').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // ==================== INDUSTRY TABS ====================
+    const INDUSTRY_TABS = [
+      { meta: '01 / SemcoRP Process & Vacuum', title: 'Process Equipment & Dry-Screw Vacuum', desc: 'High-precision fabrication of ATFE, ATFD, SPDU, LLE, heat exchangers, distillation columns, and oil-free dry-screw vacuum systems built for continuous industrial uptime.', tags: ['ATFE & ATFD', 'SPDU', 'Dry-Screw Vacuum', 'Distillation'], sectors: 'Pharma · Specialty Chemicals · Surfactants', img: 'media/10-kld-mvr-evaporator-skid.webp' },
+      { meta: '02 / Turnkey Chemical & Ethanol Plants', title: 'Complete Plants from Concept to Commissioning', desc: 'Process know-how, basic engineering, fabrication, and commissioning for ethoxylation, sulphonation, surfactants, sugar, jaggery, ethanol, and Zero Liquid Discharge plants.', tags: ['Ethoxylation', 'ZLD Plants', 'Sugar & Ethanol', 'Solvent Recovery'], sectors: 'Agro Chemicals · Distilleries · Oleochemicals', img: 'media/chemical-process-plant-structure.webp' },
+      { meta: '03 / SEMCO Projects (PEB) & SEMCO STAR', title: 'Pre-Engineered Steel Buildings & Civil Works', desc: 'Custom-designed steel buildings and turnkey civil infrastructure for chemical plants, warehouses, airports, metro stations, and commercial complexes.', tags: ['PEB Buildings', 'Structural Steel', 'Civil Works', 'Plant Foundations'], sectors: 'Industrial · Airports · Metro Infrastructure', img: 'media/airport-roof-structural-steel-navi-mumbai.webp' }
+    ];
+    document.querySelectorAll('.industry-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = INDUSTRY_TABS[Number(btn.getAttribute('data-ind'))];
+        document.querySelectorAll('.industry-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('industryMeta').textContent = item.meta;
+        document.getElementById('industryTitle').textContent = item.title;
+        document.getElementById('industryDesc').textContent = item.desc;
+        document.getElementById('industrySectors').textContent = item.sectors;
+        document.getElementById('industryTags').innerHTML = item.tags.map(t => `<span class="px-2.5 py-1 border border-hairline bg-stonebase text-ink">${t}</span>`).join('');
+        const img = document.getElementById('industryImg');
+        img.style.opacity = '0.3';
+        setTimeout(() => { img.src = item.img; img.style.opacity = '1'; }, 120);
+      });
+    });
+
+    // ==================== EQUIPMENT CATALOG + 7 PERF + 6 UX ====================
+    const DIVISION_BY_ID = new Map([
+      ['evap', { label: 'Evaporation & ZLD Division', facility: 'Pune' }],
+      ['dry',  { label: 'Drying & Separation Division', facility: 'Pune / Solapur' }],
+      ['rxn',  { label: 'Reaction & Heat Transfer Division', facility: 'Pune' }]
+    ]);
+    const EQUIPMENT = /*CATALOG*/ [];
+
+    function batchAttachDivisions(items) {
+      return items.map(item => ({ ...item, ...(DIVISION_BY_ID.get(item.divisionId) || { label: 'SEMCO Division', facility: 'Pune' }) }));
+    }
+    const redisCache = {
+      ttlMs: 60000, store: new Map(), hits: 0, misses: 0,
+      get(key) {
+        const entry = this.store.get(key);
+        if (entry && (Date.now() - entry.ts) < this.ttlMs) { this.hits += 1; return entry.value; }
+        if (entry) this.store.delete(key);
+        this.misses += 1; return null;
+      },
+      set(key, value) { this.store.set(key, { value, ts: Date.now() }); },
+      clear() { this.store.clear(); this.hits = 0; this.misses = 0; }
+    };
+    const appState = { filter: 'all', query: '', page: 1, pageSize: 6, rawKeystrokes: 0, debouncedQueries: 0 };
+    function fetchEquipmentPage({ filter, query, page, pageSize }) {
+      const q = query.trim().toLowerCase();
+      const cacheKey = `equip:${filter}:${q}:p${page}:s${pageSize}`;
+      const cached = redisCache.get(cacheKey);
+      if (cached) return { ...cached, cacheStatus: 'HIT' };
+      const filtered = EQUIPMENT.filter(i => (filter === 'all' || i.category === filter) && (!q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q)));
+      const total = filtered.length, totalPages = Math.max(1, Math.ceil(total / pageSize)), safePage = Math.min(Math.max(1, page), totalPages), start = (safePage - 1) * pageSize;
+      const sliced = batchAttachDivisions(filtered.slice(start, start + pageSize));
+      const result = { items: sliced, total, page: safePage, totalPages, start, end: start + sliced.length };
+      redisCache.set(cacheKey, result);
+      return { ...result, cacheStatus: 'MISS' };
+    }
+    const shortlist = new Set();
+    try { const saved = JSON.parse(localStorage.getItem('semco_shortlist') || '[]'); if (Array.isArray(saved)) saved.forEach(id => shortlist.add(id)); } catch (_) {}
+    function persistShortlist() { try { localStorage.setItem('semco_shortlist', JSON.stringify(Array.from(shortlist))); } catch (_) {} }
+    function updateShortlistBadge(pop = false) {
+      const b = document.getElementById('shortlistCount'); b.textContent = String(shortlist.size);
+      if (pop) { b.classList.remove('optimistic-pop'); void b.offsetWidth; b.classList.add('optimistic-pop'); }
+    }
+    function toggleShortlistItem(id, btn) {
+      const item = EQUIPMENT.find(e => e.id === id); if (!item) return;
+      const adding = !shortlist.has(id);
+      if (adding) shortlist.add(id); else shortlist.delete(id);
+      updateShortlistBadge(true);
+      if (btn) {
+        btn.className = `inline-flex items-center gap-1 px-2.5 py-1 border text-[11px] font-medium transition-colors ${adding ? 'bg-ink text-paper border-ink' : 'bg-stonebase text-graphite border-hairline hover:border-ink'}`;
+        btn.innerHTML = `<i data-lucide="${adding ? 'bookmark-check' : 'bookmark'}" class="w-3.5 h-3.5"></i> ${adding ? 'Saved' : 'Save'}`;
+        if (window.lucide) lucide.createIcons();
+      }
+      renderShortlistDrawer(); persistShortlist();
+      showToast(adding ? 'Saved to shortlist' : 'Removed', `${item.name} updated instantly.`);
+    }
+    function renderShortlistDrawer() {
+      const body = document.getElementById('shortlistBody');
+      const items = EQUIPMENT.filter(e => shortlist.has(e.id));
+      body.innerHTML = items.length === 0
+        ? `<div class="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4"><div class="w-11 h-11 border border-hairline bg-stonebase text-graphite flex items-center justify-center mb-3"><i data-lucide="bookmark" class="w-5 h-5"></i></div><h4 class="text-sm font-medium text-ink">Your shortlist is empty</h4><p class="mt-1 text-xs text-graphite max-w-xs">Click "Save" on any equipment card to combine items into one quote request.</p></div>`
+        : items.map(item => `<div class="border border-hairline p-4 flex items-start justify-between gap-3 bg-paper card-enter"><div><span class="font-mono text-[10px] uppercase tracking-wider text-signal">${item.tag}</span><div class="mt-1 text-sm font-medium text-ink">${item.name}</div><p class="mt-0.5 text-xs text-graphite">${item.desc}</p></div><button type="button" data-remove-shortlist="${item.id}" aria-label="Remove item" class="p-1.5 text-graphite hover:text-signal shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
+      body.querySelectorAll('[data-remove-shortlist]').forEach(btn => btn.addEventListener('click', () => {
+        shortlist.delete(btn.getAttribute('data-remove-shortlist')); persistShortlist(); updateShortlistBadge(true); renderShortlistDrawer(); renderEquipment();
+      }));
+      if (window.lucide) lucide.createIcons();
+    }
+    function updatePerfUI(res) {
+      const badge = document.getElementById('cacheStatusBadge');
+      badge.textContent = res.cacheStatus;
+      badge.className = res.cacheStatus === 'HIT' ? 'px-1.5 py-0.5 bg-ink text-paper text-[10px] font-semibold' : 'px-1.5 py-0.5 bg-stonebase text-graphite text-[10px] font-semibold';
+      document.getElementById('perfCacheStats').textContent = `Hits: ${redisCache.hits} · Misses: ${redisCache.misses} (60s TTL)`;
+      document.getElementById('perfDebounceStats').textContent = `250ms · ${appState.rawKeystrokes} keys → ${appState.debouncedQueries} searches`;
+      document.getElementById('perfPageStats').textContent = `Page ${res.page} of ${res.totalPages} (${appState.pageSize} / page)`;
+      document.getElementById('perfQueryStats').textContent = res.cacheStatus === 'HIT' ? '0 lookups (served from cache)' : `1 batched Map lookup (${res.items.length} items)`;
+    }
+    function renderPagination(res) {
+      const bar = document.getElementById('paginationBar'), btns = document.getElementById('pageButtons');
+      if (res.total === 0) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      document.getElementById('pageSummary').textContent = `Showing ${res.start + 1}–${res.end} of ${res.total}`;
+      let html = `<button type="button" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 border border-hairline bg-paper text-xs font-medium text-ink disabled:opacity-35 hover:border-ink">Prev</button>`;
+      for (let p = 1; p <= res.totalPages; p++) html += `<button type="button" data-page="${p}" class="w-8 h-8 font-mono text-xs font-medium border ${p === res.page ? 'bg-ink text-paper border-ink' : 'bg-paper text-graphite border-hairline hover:border-ink'}">${p}</button>`;
+      html += `<button type="button" data-page="${res.page + 1}" ${res.page >= res.totalPages ? 'disabled' : ''} class="px-3 py-1.5 border border-hairline bg-paper text-xs font-medium text-ink disabled:opacity-35 hover:border-ink">Next</button>`;
+      btns.innerHTML = html;
+      btns.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', () => {
+        const target = Number(btn.getAttribute('data-page'));
+        if (target >= 1 && target <= res.totalPages && target !== appState.page) { appState.page = target; renderEquipment(); }
+      }));
+    }
+    function renderEquipment() {
+      const grid = document.getElementById('equipmentGrid'), empty = document.getElementById('equipmentEmpty');
+      const res = fetchEquipmentPage(appState); appState.page = res.page;
+      const paint = () => {
+        if (res.total === 0) {
+          grid.innerHTML = ''; grid.style.minHeight = '0px'; empty.classList.remove('hidden');
+          document.getElementById('emptyTitle').textContent = appState.query.trim() ? `No equipment matched "${appState.query.trim()}"` : 'No equipment in this filter';
+        } else {
+          grid.style.minHeight = '416px'; empty.classList.add('hidden');
+          grid.innerHTML = res.items.map((item, idx) => {
+            const isSaved = shortlist.has(item.id);
+            return `<article style="animation-delay:${idx * 35}ms" class="card-enter flex flex-col justify-between">
+              <div>
+                ${item.photo ? `<a class="product-preview" href="${item.href}" tabindex="-1" aria-hidden="true"><img src="${item.photo}" alt="" loading="lazy" onerror="this.parentElement.hidden=true"></a>` : ''}
+                <small>${item.facility}</small>
+                <h3 class="mt-4 text-base font-medium text-ink tracking-tight leading-snug"><a href="${item.href}">${item.name} ↗</a></h3><p class="mt-1.5 text-xs text-graphite leading-relaxed">${item.desc}</p></div><div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between gap-2"><button type="button" data-quote-item="${item.name}" class="inline-flex items-center gap-1 text-xs font-medium text-ink hover:text-signal transition-colors">Request spec <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button><button type="button" data-save-item="${item.id}" class="inline-flex items-center gap-1 px-2.5 py-1 border text-[11px] font-medium transition-colors ${isSaved ? 'bg-ink text-paper border-ink' : 'bg-stonebase text-graphite border-hairline hover:border-ink'}"><i data-lucide="${isSaved ? 'bookmark-check' : 'bookmark'}" class="w-3.5 h-3.5"></i>${isSaved ? 'Saved' : 'Save'}</button></div></article>`;
+          }).join('');
+          grid.querySelectorAll('[data-quote-item]').forEach(b => b.addEventListener('click', () => openModal(b.getAttribute('data-quote-item'))));
+          grid.querySelectorAll('[data-save-item]').forEach(b => b.addEventListener('click', () => toggleShortlistItem(b.getAttribute('data-save-item'), b)));
+        }
+        renderPagination(res); updatePerfUI(res); if (window.lucide) lucide.createIcons();
+      };
+      
+      paint();
+    }
+    function debounce(fn, delay) { let t = null; return (...a) => { if (t) clearTimeout(t); t = setTimeout(() => fn(...a), delay); }; }
+    const searchInput = document.getElementById('equipmentSearch');
+    const runSearch = debounce(v => { appState.debouncedQueries += 1; appState.query = v; appState.page = 1; renderEquipment(); }, 120);
+    searchInput.addEventListener('input', e => { appState.rawKeystrokes += 1; runSearch(e.target.value); });
+    document.getElementById('resetEquipmentBtn').addEventListener('click', () => {
+      appState.filter = 'all'; appState.query = ''; appState.page = 1; searchInput.value = '';
+      document.querySelectorAll('#equipmentFilters .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'all')); renderEquipment();
+    });
+    document.querySelectorAll('[data-quick-search]').forEach(btn => btn.addEventListener('click', () => {
+      const term = btn.getAttribute('data-quick-search'); searchInput.value = term; appState.filter = 'all'; appState.query = term; appState.page = 1;
+      document.querySelectorAll('#equipmentFilters .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'all')); renderEquipment();
+    }));
+    document.getElementById('pageSizeSelect').addEventListener('change', e => { appState.pageSize = Number(e.target.value); appState.page = 1; renderEquipment(); });
+    document.querySelectorAll('#equipmentFilters .tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#equipmentFilters .tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+      appState.filter = btn.getAttribute('data-filter'); appState.page = 1; renderEquipment();
+    }));
+    document.getElementById('togglePerfPanel').addEventListener('click', () => document.getElementById('perfPanel').classList.toggle('hidden'));
+    document.getElementById('clearCacheBtn').addEventListener('click', () => { redisCache.clear(); renderEquipment(); showToast('Cache cleared', 'Next query recomputes fresh.'); });
+
+
+
+    // Shortlist & Modal
+    const shortlistDrawer = document.getElementById('shortlistDrawer');
+    const closeShortlist = () => { shortlistDrawer.classList.add('hidden'); shortlistDrawer.classList.remove('flex'); };
+    document.getElementById('openShortlistBtn').addEventListener('click', () => { renderShortlistDrawer(); shortlistDrawer.classList.remove('hidden'); shortlistDrawer.classList.add('flex'); });
+    document.getElementById('closeShortlistBtn').addEventListener('click', closeShortlist);
+    shortlistDrawer.addEventListener('click', e => { if (e.target === shortlistDrawer) closeShortlist(); });
+    document.getElementById('clearShortlistBtn').addEventListener('click', () => { shortlist.clear(); persistShortlist(); updateShortlistBadge(true); renderShortlistDrawer(); renderEquipment(); });
+    document.getElementById('quoteShortlistBtn').addEventListener('click', () => { const names = EQUIPMENT.filter(e => shortlist.has(e.id)).map(e => e.name); closeShortlist(); openModal(names.length ? names.join(', ') : 'Turnkey Process Plant'); });
+
+    const modal = document.getElementById('quoteModal'), topicSelect = document.getElementById('qTopic'), notesInput = document.getElementById('qNotes');
+    function openModal(topic = '') {
+      if (topic) { const m = Array.from(topicSelect.options).find(o => o.text === topic); if (m) topicSelect.value = topic; else notesInput.value = `Interested in: ${topic}\n`; }
+      modal.classList.remove('hidden'); modal.classList.add('flex'); document.getElementById('qName').focus();
+    }
+    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+    document.getElementById('closeQuoteModal').addEventListener('click', closeModal);
+    document.getElementById('cancelQuoteBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeShortlist(); } });
+
+    let toastTimer = null;
+    function showToast(title, msg) {
+      document.getElementById('toastTitle').textContent = title; document.getElementById('toastMsg').textContent = msg;
+      const t = document.getElementById('toast'); t.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
+    }
+    document.getElementById('quoteForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const body=['qNotes','qName','qEmail'].map(id=>document.getElementById(id).value.trim()).join('\r\n');
+      location.href='mailto:enquiry@semcogroups.com?subject='+encodeURIComponent('Quote request — '+topicSelect.value)+'&body='+encodeURIComponent(body);
+    });
+    document.getElementById('inlineContactForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const body=['cMsg','cName','cEmail','cPhone'].map(id=>document.getElementById(id).value.trim()).join('\r\n');
+      location.href='mailto:enquiry@semcogroups.com?subject=Project%20enquiry&body='+encodeURIComponent(body);
+    });
+
+    // Scroll down button on hero
+    const scrollToWorkflowBtn = document.getElementById('scrollToWorkflowBtn');
+    if (scrollToWorkflowBtn) {
+      scrollToWorkflowBtn.addEventListener('click', () => {
+        document.getElementById('howWeWorkSection').scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    // ==================== LIVE "HOW WE WORK" WORKFLOW + 3D PLANT (THREE.JS) ====================
+    const HOW_STEPS = [
+      {
+        code: 'Step 01 of 04',
+        badge: 'Q-01 · QUOTE',
+        title: 'Quote & Technical Scope',
+        desc: 'Share your process capacity, feedstock, and site constraints. Our engineering team prepares a clear proposal with optimized equipment sizing and competitive CAPEX.',
+        deliverable: 'Sizing & CAPEX Quote',
+        state3d: 'Footprint Blueprint',
+        solid: false,
+        accent: 0xf97316
+      },
+      {
+        code: 'Step 02 of 04',
+        badge: '3D-02 · 3D DESIGN',
+        title: 'Detailed 3D Plant Modeling',
+        desc: 'We build a full 3D CAD layout of your reactors, distillation towers, evaporators, piping, and steel structure so you can visualize clearances before fabrication.',
+        deliverable: 'Interactive 3D CAD',
+        state3d: 'Full Wireframe CAD',
+        solid: false,
+        accent: 0xf97316
+      },
+      {
+        code: 'Step 03 of 04',
+        badge: 'AP-03 · APPROVAL',
+        title: 'Client Sign-Off & Approval',
+        desc: 'Review GA drawings, P&IDs, metallurgy specs, and milestone dates together. Fabrication kicks off immediately once every detail is approved.',
+        deliverable: 'Signed GA & P&ID',
+        state3d: 'Structure Inspection',
+        solid: true,
+        accent: 0xeab308
+      },
+      {
+        code: 'Step 04 of 04',
+        badge: 'DL-04 · DELIVERY',
+        title: 'On-Time Plant Completion',
+        desc: 'Parallel fabrication in our four Pune and Solapur factories, synchronized civil & PEB work, erection, and commissioning—finished within the given time.',
+        deliverable: 'Commissioned Plant',
+        state3d: 'Completed 3D Plant',
+        solid: true,
+        accent: 0x10b981
+      }
+    ];
+
+    let activeHow = 0;
+    let autoFlowOn = true;
+
+    let autoFlowTimer = null;
+    const plant = document.getElementById('plant');
+    const modes = ['quote','design','approval','complete'];
+    function syncPlant(){
+      plant.contentWindow.postMessage({mode:modes[activeHow]}, '*');
+    }
+    plant.addEventListener('load',syncPlant);
+    window.addEventListener('message', e=>{
+      if(e.source!==plant.contentWindow || !modes.includes(e.data?.selected))return;
+      if(autoFlowOn)document.getElementById('toggleAutoFlowBtn').click();
+      setHowStep(modes.indexOf(e.data.selected));
+    });
+
+    function setHowStep(idx) {
+      activeHow = (idx + HOW_STEPS.length) % HOW_STEPS.length;
+      const st = HOW_STEPS[activeHow];
+      document.querySelectorAll('.how-step').forEach((el, i) => {
+        el.classList.toggle('active', i === activeHow);
+        const pin = el.querySelector('.how-pin');
+        if (pin) pin.style.width = i <= activeHow ? '100%' : '0%';
+      });
+
+      document.getElementById('howDetailCode').textContent = st.code;
+      document.getElementById('howDetailTitle').textContent = st.title;
+      document.getElementById('howDetailDesc').textContent = st.desc;
+      document.getElementById('howDeliverable').textContent = st.deliverable;
+      document.getElementById('how3dState').textContent = ['Blueprint','Realistic','Flow X-Ray','Golden Hour'][activeHow];
+      syncPlant();
+
+    }
+
+    document.querySelectorAll('.how-step').forEach(btn => {
+      btn.addEventListener('click', () => setHowStep(Number(btn.getAttribute('data-how'))));
+    });
+    document.getElementById('nextHowStepBtn').addEventListener('click', () => setHowStep(activeHow + 1));
+
+    const prepare = new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries) if(isIntersecting){
+        target.src=target.dataset.src;
+        prepare.unobserve(target);
+      }
+    },{rootMargin:'320px'});
+    document.querySelectorAll('iframe[data-src]').forEach(frame=>prepare.observe(frame));
+    let plantVisible=false;
+    new IntersectionObserver(([entry])=>{
+      plantVisible=entry.isIntersecting;
+      restartAutoFlow();
+    }).observe(plant);
+    document.addEventListener('visibilitychange',restartAutoFlow);
+    function restartAutoFlow() {
+      if (autoFlowTimer) clearInterval(autoFlowTimer);
+      if (autoFlowOn && plantVisible && !document.hidden) {
+        autoFlowTimer = setInterval(() => {
+          if (getRoute() === '/') setHowStep(activeHow + 1);
+        }, 4200);
+      }
+    }
+
+    document.getElementById('toggleAutoFlowBtn').addEventListener('click', () => {
+      autoFlowOn = !autoFlowOn;
+      document.getElementById('autoFlowLabel').textContent = `Live Flow: ${autoFlowOn ? 'ON' : 'OFF'}`;
+      document.getElementById('livePulseDot').classList.toggle('animate-pulse', autoFlowOn);
+      restartAutoFlow();
+    });
+
+    setHowStep(0); restartAutoFlow();
+
+    // ==================== 7 MINOIC SCROLL BANDS JS ====================
+    // 1. Progressive Manifesto Lighting + Rising Telemetry Bars
+    (function initManifestoScroll() {
+      const section = document.getElementById('manifestoScroll');
+      if (!section) return;
+      const lines = Array.from(section.querySelectorAll('.manifesto-line'));
+      const bars = Array.from(section.querySelectorAll('.riser-bar'));
+
+      function updateManifesto() {
+        if (getRoute() !== '/') return;
+        const rect = section.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        // Progress 0 -> 1 as section scrolls into view
+        const raw = (vh - rect.top) / (rect.height + vh * 0.2);
+        const p = Math.max(0, Math.min(1, raw));
+
+        lines.forEach((line, i) => {
+          line.classList.toggle('lit', p >= i * 0.22);
+        });
+        bars.forEach(bar => {
+          const target = bar.getAttribute('data-target-h') || '160px';
+          bar.style.height = p > 0.22 ? target : '0px';
+        });
+      }
+
+      window.addEventListener('scroll', updateManifesto, { passive: true });
+      window.addEventListener('resize', updateManifesto);
+      setTimeout(updateManifesto, 120);
+    })();
+
+    document.getElementById('projectEnquiry').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fields = new FormData(form);
+      const body = [
+        fields.get('message').trim(), '',
+        fields.get('name').trim(), fields.get('email').trim(), fields.get('phone').trim()
+      ].join('\r\n');
+      const recipient = document.querySelector('.enquiry a[href^="mailto:"]').href;
+      location.href = recipient + '?subject=Project%20enquiry&body=' + encodeURIComponent(body);
+    });
+
+    // Header interactions are shared across all pages.
+
+
+
+    // Init
+    updateShortlistBadge(false);
+    renderRoute();
+    if(location.search==='?shortlist')document.getElementById('openShortlistBtn').click();
+  </script>
+  <script defer src="navigation.js"></script>
+</body>
+</html>

@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEMCO — Smart P&amp;ID &amp; Process Engineering Digital Twin (ISA-5.1 / ISO 10628)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #F4F3EF;
+      color: #141414;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Dual-scale CAD engineering grid */
+    .cad-grid {
+      background-color: #FCFBF8;
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    }
+
+    @keyframes flowFwd {
+      from { stroke-dashoffset: 32; }
+      to   { stroke-dashoffset: 0; }
+    }
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes riseVapor {
+      0%   { transform: translateY(0); opacity: 0; }
+      20%  { opacity: 0.9; }
+      85%  { opacity: 0.65; }
+      100% { transform: translateY(-42px); opacity: 0; }
+    }
+    @keyframes pulseLed {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.35; }
+    }
+
+    .stream-flow {
+      stroke-dasharray: 8 8;
+      animation: flowFwd var(--flow-speed, 1.2s) linear infinite;
+    }
+    .stream-vapor {
+      stroke-dasharray: 6 6;
+      animation: flowFwd var(--vapor-speed, 0.95s) linear infinite;
+    }
+    .stream-recycle {
+      stroke-dasharray: 9 7;
+      animation: flowFwd var(--recycle-speed, 1.45s) linear infinite;
+    }
+    .stream-signal {
+      stroke-dasharray: 3 4;
+      animation: flowFwd 1.8s linear infinite;
+    }
+    .spin-rotor {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCW var(--spin-speed, 1.1s) linear infinite;
+    }
+    .vapor-dot {
+      animation: riseVapor 2.2s ease-in infinite;
+    }
+    .paused .stream-flow,
+    .paused .stream-vapor,
+    .paused .stream-recycle,
+    .paused .stream-signal,
+    .paused .spin-rotor,
+    .paused .vapor-dot {
+      animation-play-state: paused !important;
+    }
+
+    .eq-unit {
+      cursor: pointer;
+      transition: filter 0.18s ease, opacity 0.2s ease;
+    }
+    .eq-unit:hover {
+      filter: drop-shadow(0 4px 10px rgba(249, 115, 22, 0.24));
+    }
+    .eq-unit.selected .eq-outline {
+      stroke: #F97316 !important;
+      stroke-width: 2.6 !important;
+    }
+    .eq-unit.dimmed {
+      opacity: 0.32;
+    }
+
+    .preset-btn.active {
+      background: #141414;
+      color: #FFFFFF;
+      border-color: #141414;
+    }
+    .layer-chip.active {
+      background: #141414;
+      color: #FFFFFF;
+      border-color: #141414;
+    }
+    .layer-hidden {
+      opacity: 0.08 !important;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen bg-[#F4F3EF]">
+
+  <!-- TOP ENGINEERING HEADER BAR -->
+  <header class="shrink-0 bg-white border-b border-neutral-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F97316] text-[#141414] font-mono text-[10px] font-bold uppercase tracking-widest">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#141414] animate-pulse"></span>
+        Smart P&amp;ID
+      </span>
+      <div>
+        <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight text-neutral-900 leading-tight">
+          SEMCORP Integrated Process Plant &amp; Instrumentation Diagram
+        </h1>
+        <div class="font-mono text-[10px] text-neutral-500 uppercase tracking-wider hidden sm:block">
+          ISA-5.1 Control Loops &middot; Pinch Heat Integration &middot; MVR/MEE Cascade &middot; Closed-Loop ZLD
+        </div>
+      </div>
+    </div>
+
+    <!-- Turnkey Plant Mode Switcher -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button type="button" data-preset="surfactant" class="preset-btn active px-2.5 py-1 rounded-full border border-neutral-300 font-mono text-[10px] uppercase tracking-wider transition-colors">
+        Ethoxylation &amp; Surfactants
+      </button>
+      <button type="button" data-preset="zld" class="preset-btn px-2.5 py-1 rounded-full border border-neutral-300 bg-white hover:bg-neutral-100 font-mono text-[10px] uppercase tracking-wider transition-colors">
+        MVR / MEE &amp; ZLD
+      </button>
+      <button type="button" data-preset="solvent" class="preset-btn px-2.5 py-1 rounded-full border border-neutral-300 bg-white hover:bg-neutral-100 font-mono text-[10px] uppercase tracking-wider transition-colors">
+        SPDU Solvent Recovery
+      </button>
+      <button type="button" data-preset="oil" class="preset-btn px-2.5 py-1 rounded-full border border-neutral-300 bg-white hover:bg-neutral-100 font-mono text-[10px] uppercase tracking-wider transition-colors">
+        RRBO Oil Refining
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 grid lg:grid-cols-12 min-h-0">
+
+    <!-- LEFT 9 COLS: LIVE CAD / P&ID VIEWPORT -->
+    <div id="pidViewport" class="lg:col-span-9 relative cad-grid flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-neutral-200">
+
+      <!-- Toolbar: CAD Layer Toggles + Plant Load Control -->
+      <div class="relative z-10 px-3 sm:px-5 pt-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- CAD Layer Filters -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-neutral-200 px-2.5 py-1 font-mono text-[10px]">
+          <span class="text-neutral-400 uppercase mr-1">Layers:</span>
+          <button type="button" data-layer="layer-process" class="layer-chip active px-2 py-0.5 rounded border border-neutral-300 inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#F97316]"></span>Process
+          </button>
+          <button type="button" data-layer="layer-vapor" class="layer-chip active px-2 py-0.5 rounded border border-neutral-300 inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#0284C7]"></span>Vapor/Vac
+          </button>
+          <button type="button" data-layer="layer-recycle" class="layer-chip active px-2 py-0.5 rounded border border-neutral-300 inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#16A34A]"></span>Heat/ZLD
+          </button>
+          <button type="button" data-layer="layer-isa" class="layer-chip active px-2 py-0.5 rounded border border-neutral-300 inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#7C3AED]"></span>ISA-5.1
+          </button>
+        </div>
+
+        <!-- Live Operating Controls -->
+        <div class="flex items-center gap-2.5 bg-white/95 backdrop-blur-sm border border-neutral-200 px-3 py-1 font-mono text-[10px]">
+          <label for="loadSlider" class="text-neutral-500 uppercase">Load</label>
+          <input id="loadSlider" type="range" min="50" max="100" value="88" class="w-20 accent-[#F97316] cursor-pointer" />
+          <span id="loadReadout" class="font-bold text-neutral-900 w-8 text-right">88%</span>
+          <button type="button" id="simPauseBtn" class="px-2 py-0.5 bg-neutral-900 text-white hover:bg-[#F97316] hover:text-[#141414] uppercase transition-colors">
+            Pause
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPLEX MULTI-UNIT P&ID SVG -->
+      <div class="flex-1 flex items-center justify-center px-2 sm:px-3 py-1 min-h-[430px] overflow-hidden">
+        <svg id="smartPid" viewBox="0 0 1440 740" class="w-full h-full max-h-[700px]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="metalV" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#CBD5E1" />
+              <stop offset="30%" stop-color="#F8FAFC" />
+              <stop offset="70%" stop-color="#CBD5E1" />
+              <stop offset="100%" stop-color="#94A3B8" />
+            </linearGradient>
+            <linearGradient id="metalH" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#E2E8F0" />
+              <stop offset="35%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="#94A3B8" />
+            </linearGradient>
+            <linearGradient id="procFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FB923C" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#EA580C" stop-opacity="0.92" />
+            </linearGradient>
+            <linearGradient id="condFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#0284C7" stop-opacity="0.85" />
+            </linearGradient>
+            <linearGradient id="zldFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#16A34A" stop-opacity="0.88" />
+            </linearGradient>
+          </defs>
+
+          <!-- OUTER CAD DRAWING BORDER & ZONE HEADERS -->
+          <rect x="10" y="10" width="1420" height="720" fill="none" stroke="#1E293B" stroke-width="1.5" />
+          <rect x="14" y="14" width="1412" height="712" fill="none" stroke="#CBD5E1" stroke-width="0.8" />
+
+          <!-- Subtle Vertical Process Zone Dividers -->
+          <g stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 6">
+            <line x1="255" y1="16" x2="255" y2="625" />
+            <line x1="510" y1="16" x2="510" y2="625" />
+            <line x1="825" y1="16" x2="825" y2="625" />
+            <line x1="1155" y1="16" x2="1155" y2="625" />
+          </g>
+          <g font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#64748B" letter-spacing="1.2">
+            <text x="132" y="34" text-anchor="middle">AREA 100 · FEED &amp; HEAT RECOVERY</text>
+            <text x="382" y="34" text-anchor="middle">AREA 200 · REACTION SYSTEM</text>
+            <text x="668" y="34" text-anchor="middle">AREA 300 · DISTILLATION &amp; VACUUM</text>
+            <text x="990" y="34" text-anchor="middle">AREA 400 · MEE / MVR EVAPORATION</text>
+            <text x="1290" y="34" text-anchor="middle">AREA 500 · DRYING &amp; ZLD</text>
+          </g>
+
+          <!-- ==================== LAYER 1: PROCESS LIQUID STREAMS (ORANGE) ==================== -->
+          <g id="layer-process" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- T-101/102 -> P-101 -> E-101 Preheater -> R-101 Reactor -->
+            <path d="M 96 310 L 96 364 L 154 364" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 96 310 L 96 364 L 154 364" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 96 310 L 96 364 L 154 364" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+
+            <path d="M 190 364 L 222 364 L 222 465 L 185 465" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 190 364 L 222 364 L 222 465 L 185 465" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 190 364 L 222 364 L 222 465 L 185 465" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+
+            <!-- E-101 Preheated Feed -> R-101 Top Nozzle -->
+            <path d="M 185 495 L 282 495 L 282 238 L 328 238" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 185 495 L 282 495 L 282 238 L 328 238" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 185 495 L 282 495 L 282 238 L 328 238" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+
+            <!-- R-101 Bottom Discharge -> C-201 Mid-Column Feed -->
+            <path d="M 380 422 L 380 458 L 486 458 L 486 308 L 548 308" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 380 422 L 380 458 L 486 458 L 486 308 L 548 308" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 380 422 L 380 458 L 486 458 L 486 308 L 548 308" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+
+            <!-- C-201 Bottoms -> E-201 Thermosiphon Reboiler Loop -->
+            <path d="M 580 434 L 580 492 L 642 492" stroke="#1E293B" stroke-width="5.5" />
+            <path d="M 580 434 L 580 492 L 642 492" stroke="#F97316" stroke-width="2.5" class="stream-flow" />
+            <path d="M 672 465 L 672 414 L 612 414" stroke="#1E293B" stroke-width="5.5" />
+            <path d="M 672 465 L 672 414 L 612 414" stroke="#F97316" stroke-width="2.5" class="stream-flow" />
+
+            <!-- C-201 Heavy Bottoms -> MEE Effect 1 (E-301) -->
+            <path d="M 612 492 L 796 492 L 796 276 L 858 276" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 612 492 L 796 492 L 796 276 L 858 276" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 612 492 L 796 492 L 796 276 L 858 276" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+
+            <!-- MEE Concentrate Cascade: E-301 -> E-302 -> E-303 -->
+            <path d="M 884 432 L 884 468 L 966 468 L 966 286" stroke="#EA580C" stroke-width="2.6" class="stream-flow" />
+            <path d="M 966 432 L 966 468 L 1048 468 L 1048 296" stroke="#EA580C" stroke-width="2.6" class="stream-flow" />
+
+            <!-- E-303 Concentrate -> D-401 ATFD Dryer -->
+            <path d="M 1048 432 L 1048 492 L 1136 492 L 1136 290 L 1192 290" stroke="#1E293B" stroke-width="6.5" />
+            <path d="M 1048 432 L 1048 492 L 1136 492 L 1136 290 L 1192 290" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 1048 432 L 1048 492 L 1136 492 L 1136 290 L 1192 290" stroke="#F97316" stroke-width="2.6" class="stream-flow" />
+          </g>
+
+          <!-- ==================== LAYER 2: VAPOR, VACUUM & SCRUBBER HEADER (BLUE) ==================== -->
+          <g id="layer-vapor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- C-201 Overhead Vapor -> E-202 Condenser -> V-201 Reflux Drum -->
+            <path d="M 580 144 L 580 112 L 692 112 L 692 162" stroke="#1E293B" stroke-width="6" />
+            <path d="M 580 144 L 580 112 L 692 112 L 692 162" stroke="#FFFFFF" stroke-width="3.6" />
+            <path d="M 580 144 L 580 112 L 692 112 L 692 162" stroke="#0284C7" stroke-width="2.5" class="stream-vapor" />
+
+            <!-- E-202 Condenser -> V-201 Reflux Drum -->
+            <path d="M 692 204 L 692 244" stroke="#0284C7" stroke-width="3" class="stream-vapor" />
+            <!-- V-201 Reflux back to C-201 Top Tray -->
+            <path d="M 664 294 L 634 294 L 634 176 L 612 176" stroke="#0284C7" stroke-width="2.6" class="stream-vapor" />
+            <!-- V-201 Pure Distillate / Solvent Out -->
+            <path d="M 720 294 L 774 294 L 774 358" stroke="#0284C7" stroke-width="2.6" class="stream-vapor" />
+
+            <!-- V-201 Vacuum Line -> VP-201 Vacuum Skid -->
+            <path d="M 720 258 L 762 258 L 762 198" stroke="#0284C7" stroke-width="2.2" class="stream-vapor" />
+
+            <!-- MEE Vapor Cascade E-301 -> E-302 -> E-303 -> K-301 MVR Compressor -> E-301 Steam Chest -->
+            <path d="M 884 238 L 884 196 L 966 196 L 966 246" stroke="#0284C7" stroke-width="2.8" class="stream-vapor" />
+            <path d="M 966 246 L 966 206 L 1048 206 L 1048 256" stroke="#0284C7" stroke-width="2.8" class="stream-vapor" />
+            <!-- MVR Recompression Loop (Top Arch) -->
+            <path d="M 1048 256 L 1048 134 L 994 134" stroke="#1E293B" stroke-width="6" />
+            <path d="M 1048 256 L 1048 134 L 994 134" stroke="#FFFFFF" stroke-width="3.6" />
+            <path d="M 1048 256 L 1048 134 L 994 134" stroke="#0284C7" stroke-width="2.6" class="stream-vapor" />
+            <path d="M 940 134 L 844 134 L 844 316 L 858 316" stroke="#1E293B" stroke-width="6" />
+            <path d="M 940 134 L 844 134 L 844 316 L 858 316" stroke="#FFFFFF" stroke-width="3.6" />
+            <path d="M 940 134 L 844 134 L 844 316 L 858 316" stroke="#0284C7" stroke-width="2.6" class="stream-vapor" />
+
+            <!-- Off-gas Vent Header from R-101, VP-201 & D-401 -> SC-501 Wet Scrubber -->
+            <path d="M 398 204 L 398 76 L 1356 76 L 1356 146" stroke="#0369A1" stroke-width="2.2" class="stream-vapor" />
+            <path d="M 762 154 L 762 76" stroke="#0369A1" stroke-width="2.2" class="stream-vapor" />
+            <path d="M 1296 250 L 1296 76" stroke="#0369A1" stroke-width="2.2" class="stream-vapor" />
+          </g>
+
+          <!-- ==================== LAYER 3: PINCH HEAT RECOVERY & ZLD WATER RECYCLE (GREEN) ==================== -->
+          <g id="layer-recycle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Hot Condensate from MEE & Dryer -> ZLD-601 -> Pinch Pre-Heater E-101 -> Utility Return -->
+            <path d="M 1074 416 L 1074 568 L 1260 568" stroke="#14532D" stroke-width="6" />
+            <path d="M 1074 416 L 1074 568 L 1260 568" stroke="#FFFFFF" stroke-width="3.6" />
+            <path d="M 1074 416 L 1074 568 L 1260 568" stroke="#16A34A" stroke-width="2.6" class="stream-recycle" />
+
+            <!-- ZLD Polishing Skid -> Pinch Heat Exchanger E-101 -> Clean Water Return -->
+            <path d="M 1260 598 L 140 598 L 140 518" stroke="#14532D" stroke-width="6.5" />
+            <path d="M 1260 598 L 140 598 L 140 518" stroke="#FFFFFF" stroke-width="4" />
+            <path d="M 1260 598 L 140 598 L 140 518" stroke="#16A34A" stroke-width="2.8" class="stream-recycle" />
+
+            <!-- Cooled ZLD Water -> Tank Farm / CIP Utility -->
+            <path d="M 96 478 L 54 478 L 54 252 L 68 252" stroke="#16A34A" stroke-width="2.5" class="stream-recycle" />
+          </g>
+
+          <!-- Pinch Heat Recovery Callout Pill -->
+          <g transform="translate(650, 598)">
+            <rect x="-152" y="-12" width="304" height="24" rx="12" fill="#ECFDF5" stroke="#16A34A" stroke-width="1.2" />
+            <text id="zldRibbonText" x="0" y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#15803D">
+              &larr; PINCH HEAT RECOVERY &amp; ZLD RECYCLE (96.5% · &lt;45 PPM)
+            </text>
+          </g>
+
+          <!-- ==================== LAYER 4: ISA-5.1 INSTRUMENTATION & CONTROL LOOPS ==================== -->
+          <g id="layer-isa" font-family="JetBrains Mono, monospace">
+            <!-- FIC-101 on Feed Discharge -->
+            <line x1="172" y1="364" x2="172" y2="314" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="172" cy="296" r="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <line x1="154" y1="296" x2="190" y2="296" stroke="#7C3AED" stroke-width="1" />
+            <text x="172" y="293" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5B21B6">FIC</text>
+            <text x="172" y="305" text-anchor="middle" font-size="8" fill="#6D28D9">101</text>
+
+            <!-- TIC-102 on Reactor Jacket -->
+            <line x1="428" y1="296" x2="466" y2="296" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="484" cy="296" r="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <line x1="466" y1="296" x2="502" y2="296" stroke="#7C3AED" stroke-width="1" />
+            <text x="484" y="293" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5B21B6">TIC</text>
+            <text x="484" y="305" text-anchor="middle" font-size="8" fill="#6D28D9">102</text>
+
+            <!-- PSV-101 Relief Valve on Reactor Top -->
+            <g transform="translate(398, 180)">
+              <polygon points="-7,-6 7,-6 0,3" fill="#F97316" stroke="#1E293B" stroke-width="1.2" />
+              <text x="12" y="2" font-size="8.5" font-weight="700" fill="#EA580C">PSV-101</text>
+            </g>
+
+            <!-- PIC-201 Vacuum Control on Distillation -->
+            <line x1="636" y1="112" x2="636" y2="148" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="636" cy="166" r="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <line x1="618" y1="166" x2="654" y2="166" stroke="#7C3AED" stroke-width="1" />
+            <text x="636" y="163" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5B21B6">PIC</text>
+            <text x="636" y="175" text-anchor="middle" font-size="8" fill="#6D28D9">201</text>
+
+            <!-- LIC-202 Reflux Drum Level Control -->
+            <line x1="720" y1="276" x2="744" y2="276" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="762" cy="276" r="16" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" />
+            <line x1="746" y1="276" x2="778" y2="276" stroke="#7C3AED" stroke-width="0.9" />
+            <text x="762" y="273" text-anchor="middle" font-size="8" font-weight="700" fill="#5B21B6">LIC</text>
+            <text x="762" y="284" text-anchor="middle" font-size="7.5" fill="#6D28D9">202</text>
+
+            <!-- DIC-301 Density / Concentration Controller on MEE -->
+            <line x1="1048" y1="492" x2="1048" y2="522" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="1048" cy="540" r="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <line x1="1030" y1="540" x2="1066" y2="540" stroke="#7C3AED" stroke-width="1" />
+            <text x="1048" y="537" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5B21B6">DIC</text>
+            <text x="1048" y="549" text-anchor="middle" font-size="8" fill="#6D28D9">301</text>
+
+            <!-- AIC-601 Online TDS Analyzer on ZLD -->
+            <line x1="1210" y1="598" x2="1210" y2="548" stroke="#7C3AED" stroke-width="1.3" class="stream-signal" />
+            <circle cx="1210" cy="530" r="18" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6" />
+            <line x1="1192" y1="530" x2="1228" y2="530" stroke="#7C3AED" stroke-width="1" />
+            <text x="1210" y="527" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5B21B6">AIC</text>
+            <text x="1210" y="539" text-anchor="middle" font-size="8" fill="#6D28D9">601</text>
+
+            <!-- Control Valve Bowties on Main Lines -->
+            <g fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5">
+              <!-- FCV-101 -->
+              <polygon points="210,356 226,364 210,372" />
+              <polygon points="234,356 218,364 234,372" />
+              <!-- LCV-301 -->
+              <polygon points="736,484 752,492 736,500" />
+              <polygon points="760,484 744,492 760,500" />
+              <!-- XV-401 -->
+              <polygon points="1096,484 1112,492 1096,500" />
+              <polygon points="1120,484 1104,492 1120,500" />
+            </g>
+          </g>
+
+          <!-- ==================== EQUIPMENT UNITS (CLICKABLE) ==================== -->
+
+          <!-- 1. T-101 FEED TANK & P-101A/B PUMP SKID -->
+          <g class="eq-unit" data-eq="feed">
+            <path d="M 68 182 C 68 168, 128 168, 128 182 L 128 302 C 128 314, 68 314, 68 302 Z" fill="url(#metalV)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <path d="M 70 238 Q 84 233, 98 238 T 126 238 L 126 300 C 126 310, 70 310, 70 300 Z" fill="url(#procFill)" />
+            <rect x="64" y="140" width="68" height="19" rx="2" fill="#141414" />
+            <text x="98" y="153" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#FFFFFF">T-101A/B</text>
+            <!-- Pump P-101 -->
+            <circle cx="172" cy="364" r="16" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <g class="spin-rotor">
+              <line x1="162" y1="364" x2="182" y2="364" stroke="#F97316" stroke-width="2.6" />
+              <line x1="172" y1="354" x2="172" y2="374" stroke="#F97316" stroke-width="2.6" />
+            </g>
+            <text x="172" y="394" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#334155">P-101A/B</text>
+          </g>
+
+          <!-- 2. E-101 PINCH HEAT EXCHANGER (SHELL & TUBE) -->
+          <g class="eq-unit" data-eq="preheater">
+            <rect x="96" y="452" width="90" height="64" rx="30" fill="url(#metalH)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <!-- Internal Tube Bundle Lines -->
+            <g stroke="#0F172A" stroke-width="1.2" opacity="0.65">
+              <line x1="112" y1="472" x2="170" y2="472" />
+              <line x1="112" y1="484" x2="170" y2="484" />
+              <line x1="112" y1="496" x2="170" y2="496" />
+              <line x1="126" y1="462" x2="126" y2="506" stroke-dasharray="3 2" />
+              <line x1="154" y1="462" x2="154" y2="506" stroke-dasharray="3 2" />
+            </g>
+            <rect x="106" y="426" width="70" height="18" rx="2" fill="#16A34A" />
+            <text x="141" y="438" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#FFFFFF">E-101 HX</text>
+            <text id="tagPreheater" x="141" y="532" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#15803D">ΔT +52°C Rec.</text>
+          </g>
+
+          <!-- 3. R-101 JACKETED CHEMICAL REACTOR -->
+          <g class="eq-unit selected" data-eq="reactor">
+            <!-- Motor & Gearbox -->
+            <rect x="366" y="160" width="28" height="24" rx="3" fill="#1E293B" />
+            <rect x="373" y="184" width="14" height="16" fill="#64748B" />
+            <!-- Main Vessel -->
+            <path d="M 328 228 C 328 198, 432 198, 432 228 L 432 392 C 432 422, 328 422, 328 392 Z" fill="url(#metalV)" stroke="#1E293B" stroke-width="2.2" class="eq-outline" />
+            <!-- Limpet Heating Jacket -->
+            <path d="M 322 260 L 322 376 M 438 260 L 438 376" stroke="#F97316" stroke-width="4" stroke-dasharray="8 5" />
+            <!-- Liquid + Bubbles -->
+            <path d="M 330 296 Q 355 290, 380 296 T 430 296 L 430 390 C 430 416, 330 416, 330 390 Z" fill="url(#procFill)" />
+            <circle cx="354" cy="382" r="3.5" fill="#FFF7ED" class="vapor-dot" style="animation-delay:0s;" />
+            <circle cx="386" cy="388" r="4" fill="#FFF7ED" class="vapor-dot" style="animation-delay:0.7s;" />
+            <circle cx="406" cy="378" r="3" fill="#FFF7ED" class="vapor-dot" style="animation-delay:1.4s;" />
+            <!-- Dual-Stage Agitator Shaft -->
+            <line x1="380" y1="200" x2="380" y2="382" stroke="#1E293B" stroke-width="2.5" />
+            <g class="spin-rotor" style="--spin-speed: 0.9s;">
+              <ellipse cx="380" cy="336" rx="28" ry="5.5" fill="#1E293B" />
+              <ellipse cx="380" cy="374" rx="34" ry="6" fill="#1E293B" />
+            </g>
+            <!-- Tag Badge -->
+            <rect x="312" y="130" width="76" height="20" rx="2" fill="#F97316" />
+            <text x="350" y="144" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#141414">R-101</text>
+            <text id="tagReactor" x="380" y="440" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#EA580C">142°C · 4.2 bar</text>
+          </g>
+
+          <!-- 4. C-201 DISTILLATION COLUMN + E-201 REBOILER + E-202 CONDENSER + V-201 DRUM + VP-201 -->
+          <g class="eq-unit" data-eq="column">
+            <!-- Tall Packed Column -->
+            <rect x="548" y="144" width="64" height="290" rx="30" fill="url(#metalV)" stroke="#1E293B" stroke-width="2.2" class="eq-outline" />
+            <!-- Structured Packing / Trays -->
+            <g stroke="#475569" stroke-width="1.3">
+              <rect x="554" y="182" width="52" height="46" fill="none" stroke-dasharray="4 3" />
+              <line x1="554" y1="182" x2="606" y2="228" opacity="0.45" />
+              <line x1="606" y1="182" x2="554" y2="228" opacity="0.45" />
+              <rect x="554" y="246" width="52" height="46" fill="none" stroke-dasharray="4 3" />
+              <line x1="554" y1="246" x2="606" y2="292" opacity="0.45" />
+              <line x1="606" y1="246" x2="554" y2="292" opacity="0.45" />
+              <rect x="554" y="328" width="52" height="54" fill="none" stroke-dasharray="4 3" />
+              <line x1="554" y1="328" x2="606" y2="382" opacity="0.45" />
+              <line x1="606" y1="328" x2="554" y2="382" opacity="0.45" />
+            </g>
+            <circle cx="572" cy="368" r="3" fill="#0284C7" class="vapor-dot" />
+            <circle cx="590" cy="276" r="3" fill="#0284C7" class="vapor-dot" style="animation-delay:0.9s;" />
+
+            <!-- E-202 Overhead Condenser -->
+            <rect x="664" y="162" width="56" height="42" rx="18" fill="url(#condFill)" stroke="#1E293B" stroke-width="1.8" class="eq-outline" />
+            <text x="692" y="187" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#0C4A6E">E-202</text>
+
+            <!-- V-201 Reflux Drum -->
+            <rect x="664" y="244" width="56" height="70" rx="12" fill="url(#metalV)" stroke="#1E293B" stroke-width="1.8" class="eq-outline" />
+            <rect x="666" y="282" width="52" height="30" rx="8" fill="url(#condFill)" />
+            <text x="692" y="270" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#1E293B">V-201</text>
+
+            <!-- VP-201 Vacuum Skid -->
+            <rect x="738" y="154" width="48" height="44" rx="6" fill="#0F172A" stroke="#0284C7" stroke-width="1.8" />
+            <text x="762" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#38BDF8">VP-201</text>
+            <text x="762" y="188" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#E2E8F0">VACUUM</text>
+
+            <!-- E-201 Thermosiphon Reboiler -->
+            <rect x="642" y="465" width="62" height="42" rx="16" fill="url(#metalH)" stroke="#1E293B" stroke-width="1.8" class="eq-outline" />
+            <text x="673" y="490" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#1E293B">E-201</text>
+
+            <!-- Pure Distillate Output Tag -->
+            <rect x="734" y="358" width="80" height="32" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.3" />
+            <text x="774" y="372" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#0369A1">DISTILLATE</text>
+            <text id="tagColumn" x="774" y="384" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#0284C7">99.4% · 12 mbar</text>
+
+            <rect x="542" y="84" width="76" height="20" rx="2" fill="#0284C7" />
+            <text x="580" y="98" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">C-201</text>
+          </g>
+
+          <!-- 5. E-301/302/303 TRIPLE-EFFECT MEE + K-301 MVR COMPRESSOR -->
+          <g class="eq-unit" data-eq="evap">
+            <!-- K-301 MVR Mechanical Vapor Recompressor -->
+            <polygon points="940,114 994,122 994,146 940,154" fill="#0F172A" stroke="#0284C7" stroke-width="2" class="eq-outline" />
+            <circle cx="967" cy="134" r="10" fill="none" stroke="#38BDF8" stroke-width="1.5" />
+            <g class="spin-rotor" style="--spin-speed: 0.55s;">
+              <line x1="960" y1="134" x2="974" y2="134" stroke="#38BDF8" stroke-width="2" />
+              <line x1="967" y1="127" x2="967" y2="141" stroke="#38BDF8" stroke-width="2" />
+            </g>
+            <text x="967" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#0369A1">K-301 MVR</text>
+
+            <!-- Effect 1 (E-301) -->
+            <rect x="858" y="238" width="52" height="194" rx="22" fill="url(#metalV)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <rect x="860" y="346" width="48" height="82" rx="18" fill="url(#procFill)" opacity="0.88" />
+            <text x="884" y="266" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#1E293B">E-301</text>
+
+            <!-- Effect 2 (E-302) -->
+            <rect x="940" y="246" width="52" height="186" rx="22" fill="url(#metalV)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <rect x="942" y="354" width="48" height="74" rx="18" fill="url(#procFill)" opacity="0.72" />
+            <text x="966" y="274" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#1E293B">E-302</text>
+
+            <!-- Effect 3 (E-303) -->
+            <rect x="1022" y="256" width="52" height="176" rx="22" fill="url(#metalV)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <rect x="1024" y="362" width="48" height="66" rx="18" fill="url(#zldFill)" />
+            <text x="1048" y="284" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#1E293B">E-303</text>
+
+            <rect x="910" y="502" width="114" height="22" rx="3" fill="#FEF3C7" stroke="#F97316" stroke-width="1.2" />
+            <text id="tagEvap" x="967" y="517" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#9A3412">ECON: 5.4x MVR</text>
+          </g>
+
+          <!-- 6. D-401 ATFD DRYER + CY-401 CYCLONE + SC-501 WET SCRUBBER + ZLD-601 -->
+          <g class="eq-unit" data-eq="dryer">
+            <!-- D-401 Agitated Thin Film Dryer -->
+            <rect x="1192" y="250" width="118" height="64" rx="14" fill="url(#metalH)" stroke="#1E293B" stroke-width="2" class="eq-outline" />
+            <circle cx="1251" cy="282" r="18" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5" />
+            <g class="spin-rotor" style="--spin-speed: 0.75s;">
+              <line x1="1238" y1="282" x2="1264" y2="282" stroke="#F97316" stroke-width="2.8" />
+              <line x1="1251" y1="269" x2="1251" y2="295" stroke="#F97316" stroke-width="2.8" />
+            </g>
+            <rect x="1208" y="220" width="86" height="20" rx="2" fill="#16A34A" />
+            <text x="1251" y="234" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#FFFFFF">D-401 ATFD</text>
+
+            <!-- Product Solids Discharge Hopper -->
+            <polygon points="1220,314 1282,314 1266,362 1236,362" fill="url(#metalV)" stroke="#1E293B" stroke-width="1.8" />
+            <rect x="1194" y="366" width="114" height="36" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="1251" y="381" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#92400E">DRY PRODUCT</text>
+            <text id="tagDryer" x="1251" y="394" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#B45309">&lt;3.5% Moist · Bagged</text>
+
+            <!-- SC-501 Packed Wet Scrubber (Far Right) -->
+            <rect x="1334" y="146" width="46" height="194" rx="18" fill="url(#metalV)" stroke="#1E293B" stroke-width="1.8" class="eq-outline" />
+            <rect x="1338" y="200" width="38" height="68" fill="none" stroke="#0284C7" stroke-width="1.2" stroke-dasharray="3 3" />
+            <text x="1357" y="136" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#0369A1">SC-501</text>
+            <text x="1357" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#475569">CLEAN VENT</text>
+
+            <!-- ZLD-601 Condensate Polishing Skid -->
+            <rect x="1260" y="544" width="128" height="72" rx="6" fill="#ECFDF5" stroke="#16A34A" stroke-width="2" class="eq-outline" />
+            <text x="1324" y="568" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#15803D">ZLD-601 SKID</text>
+            <text x="1324" y="584" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#166534">RO + POLISHING</text>
+            <text id="tagZld" x="1324" y="601" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#15803D">TDS: 38 ppm</text>
+          </g>
+
+          <!-- ==================== CAD ENGINEERING TITLE BLOCK (BOTTOM) ==================== -->
+          <g font-family="JetBrains Mono, monospace">
+            <rect x="14" y="642" width="1412" height="80" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.2" />
+            <line x1="420" y1="642" x2="420" y2="722" stroke="#1E293B" stroke-width="1" />
+            <line x1="790" y1="642" x2="790" y2="722" stroke="#1E293B" stroke-width="1" />
+            <line x1="1120" y1="642" x2="1120" y2="722" stroke="#1E293B" stroke-width="1" />
+
+            <!-- Block 1: Company -->
+            <text x="30" y="668" font-size="13" font-weight="700" fill="#141414">SEMCO PROCESS &amp; VACUUM SYSTEMS</text>
+            <text x="30" y="688" font-size="9.5" fill="#64748B">PUNE &amp; SOLAPUR FABRICATION WORKS · ISO 9001:2015 / ISO 45001</text>
+            <text x="30" y="706" font-size="9" fill="#F97316" font-weight="600">SOLVING TODAY, SHAPING TOMORROW</text>
+
+            <!-- Block 2: Drawing Title -->
+            <text x="436" y="664" font-size="9" fill="#64748B">DRAWING TITLE</text>
+            <text id="tbTitle" x="436" y="684" font-size="11.5" font-weight="700" fill="#141414">INTEGRATED ETHOXYLATION &amp; ZLD P&amp;ID</text>
+            <text x="436" y="706" font-size="9" fill="#475569">DESIGN CODES: ASME SEC VIII DIV 1 · TEMA-R · ASME B31.3</text>
+
+            <!-- Block 3: Live Mass & Energy Balance -->
+            <text x="806" y="664" font-size="9" fill="#64748B">LIVE MASS &amp; ENERGY BALANCE</text>
+            <text id="tbBalance" x="806" y="684" font-size="11" font-weight="700" fill="#15803D">FEED: 5.28 T/HR · HEAT REC: 418 kW</text>
+            <text id="tbEnergy" x="806" y="706" font-size="9" fill="#475569">SPEC. POWER: 24.6 kWh/m³ · WATER REUSE: 96.5%</text>
+
+            <!-- Block 4: Doc Control -->
+            <text x="1136" y="664" font-size="9" fill="#64748B">DWG NO.</text>
+            <text x="1205" y="664" font-size="10" font-weight="700" fill="#141414">SEMCO-PID-2026-R4</text>
+            <text x="1136" y="686" font-size="9" fill="#64748B">STANDARD</text>
+            <text x="1205" y="686" font-size="9.5" font-weight="600" fill="#141414">ISA-5.1 / ISO 10628</text>
+            <text x="1136" y="706" font-size="9" fill="#64748B">STATUS</text>
+            <text x="1205" y="706" font-size="9.5" font-weight="700" fill="#16A34A">ISSUED FOR ENGINEERING</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- INTERACTIVE CLIENT VALUES & LIVE PROCESS SIMULATOR -->
+      <div class="shrink-0 bg-white/95 backdrop-blur-sm border-t border-neutral-200 px-3 sm:px-5 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
+            <span class="px-1.5 py-0.5 bg-[#141414] text-white font-semibold">Interactive Values</span>
+            <span class="text-neutral-500">Adjust plant parameters to simulate live mass, energy &amp; utility impact</span>
+          </div>
+          <button type="button" id="resetValuesBtn" class="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-neutral-300 hover:border-neutral-900 text-neutral-700 hover:text-neutral-900 transition-colors">
+            Reset Design Point
+          </button>
+        </div>
+
+        <div class="grid xl:grid-cols-12 gap-3 items-center">
+          <!-- 4 Interactive Parameter Sliders -->
+          <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+              <div class="flex items-center justify-between font-mono text-[9.5px]">
+                <span class="text-neutral-500 uppercase">Feed Rate</span>
+                <span id="valFeed" class="font-bold text-neutral-900">6.0 T/hr</span>
+              </div>
+              <input id="inFeed" type="range" min="2" max="20" step="0.5" value="6.0" class="w-full mt-1.5 accent-[#F97316] cursor-pointer" />
+            </div>
+
+            <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+              <div class="flex items-center justify-between font-mono text-[9.5px]">
+                <span class="text-neutral-500 uppercase">Reactor T</span>
+                <span id="valTemp" class="font-bold text-[#EA580C]">142 °C</span>
+              </div>
+              <input id="inTemp" type="range" min="80" max="220" step="2" value="142" class="w-full mt-1.5 accent-[#F97316] cursor-pointer" />
+            </div>
+
+            <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+              <div class="flex items-center justify-between font-mono text-[9.5px]">
+                <span class="text-neutral-500 uppercase">Vacuum</span>
+                <span id="valVac" class="font-bold text-[#0284C7]">12 mbar</span>
+              </div>
+              <input id="inVac" type="range" min="1" max="100" step="1" value="12" class="w-full mt-1.5 accent-[#0284C7] cursor-pointer" />
+            </div>
+
+            <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+              <div class="flex items-center justify-between font-mono text-[9.5px]">
+                <span class="text-neutral-500 uppercase">MVR Econ</span>
+                <span id="valEcon" class="font-bold text-[#15803D]">5.4x</span>
+              </div>
+              <input id="inEcon" type="range" min="3.0" max="6.5" step="0.1" value="5.4" class="w-full mt-1.5 accent-[#16A34A] cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- 4 Live Calculated Engineering Output Tiles -->
+          <div class="xl:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+            <div class="p-2 bg-[#0F1115] text-white border border-neutral-800">
+              <div class="text-[8.5px] uppercase text-neutral-400">Live Steam</div>
+              <div id="outSteam" class="text-xs font-bold text-[#F97316] mt-0.5">1.11 T/hr</div>
+              <div id="outSteamSub" class="text-[8.5px] text-neutral-400 mt-0.5">-62% vs 1-Eff</div>
+            </div>
+
+            <div class="p-2 bg-[#0F1115] text-white border border-neutral-800">
+              <div class="text-[8.5px] uppercase text-neutral-400">ZLD Reuse</div>
+              <div id="outZld" class="text-xs font-bold text-emerald-400 mt-0.5">139 KL/d</div>
+              <div class="text-[8.5px] text-neutral-400 mt-0.5">&lt;45 ppm TDS</div>
+            </div>
+
+            <div class="p-2 bg-[#0F1115] text-white border border-neutral-800">
+              <div class="text-[8.5px] uppercase text-neutral-400">Pinch Rec.</div>
+              <div id="outHeat" class="text-xs font-bold text-sky-400 mt-0.5">475 kW</div>
+              <div class="text-[8.5px] text-neutral-400 mt-0.5">E-101 HX</div>
+            </div>
+
+            <div class="p-2 bg-[#0F1115] text-white border border-neutral-800">
+              <div class="text-[8.5px] uppercase text-neutral-400">Est. OPEX Save</div>
+              <div id="outOpex" class="text-xs font-bold text-amber-300 mt-0.5">₹2.84 Cr/yr</div>
+              <div class="text-[8.5px] text-neutral-400 mt-0.5">330 d/yr basis</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT 3 COLS: ENGINEERING SPECIFICATION & LIVE TREND PANEL -->
+    <aside class="lg:col-span-3 bg-white p-4 sm:p-5 flex flex-col justify-between overflow-y-auto">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span id="insTag" class="px-2 py-0.5 bg-[#F97316] text-[#141414] font-mono text-[10px] font-bold uppercase tracking-widest">R-101 · AREA 200</span>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-700 font-semibold">● Online</span>
+        </div>
+
+        <h2 id="insTitle" class="mt-2.5 text-base font-semibold tracking-tight text-neutral-900">
+          Jacketed Chemical Reactor (R-101)
+        </h2>
+        <p id="insDesc" class="mt-1.5 text-xs text-neutral-600 leading-relaxed">
+          ASME Section VIII Div. 1 coded agitated reactor with half-pipe limpet coil, dual-stage hydrofoil/anchor impellers, mechanical seal, and cascade TIC-102 temperature control.
+        </p>
+
+        <!-- 4 Technical Spec Tiles -->
+        <div class="mt-3.5 grid grid-cols-2 gap-2 font-mono">
+          <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+            <div class="text-[9px] uppercase text-neutral-500">Metallurgy</div>
+            <div id="insMoc" class="text-[11px] font-semibold text-neutral-900 mt-0.5">SS-316L / C-276</div>
+          </div>
+          <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+            <div class="text-[9px] uppercase text-neutral-500">Design Rating</div>
+            <div id="insRating" class="text-[11px] font-semibold text-neutral-900 mt-0.5">FV to 15 bar(g)</div>
+          </div>
+          <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+            <div class="text-[9px] uppercase text-neutral-500">Control Loop</div>
+            <div id="insLoop" class="text-[11px] font-semibold text-[#6D28D9] mt-0.5">TIC-102 / PSV-101</div>
+          </div>
+          <div class="p-2 bg-[#F7F6F2] border border-neutral-200">
+            <div class="text-[9px] uppercase text-neutral-500">Code / Std</div>
+            <div id="insCode" class="text-[11px] font-semibold text-neutral-900 mt-0.5">ASME VIII / TEMA</div>
+          </div>
+        </div>
+
+        <!-- Live SCADA Telemetry Trend Sparkline -->
+        <div class="mt-4 p-3 bg-[#0F1115] text-white border border-neutral-800">
+          <div class="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-wider">
+            <span class="text-neutral-400">Live SCADA Trend</span>
+            <span id="trendValue" class="text-[#F97316] font-semibold">142.1 °C</span>
+          </div>
+          <svg id="trendSvg" viewBox="0 0 240 54" class="w-full h-[54px] mt-1.5 overflow-visible">
+            <line x1="0" y1="27" x2="240" y2="27" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3" />
+            <polyline id="trendLine" fill="none" stroke="#F97316" stroke-width="2" points="" />
+          </svg>
+        </div>
+
+        <!-- Engineering Scope Bullets -->
+        <div class="mt-4">
+          <div class="font-mono text-[10px] uppercase tracking-widest text-neutral-400">SEMCORP Engineering Scope</div>
+          <ul id="insBullets" class="mt-2 space-y-1.5 text-xs text-neutral-700"></ul>
+        </div>
+      </div>
+
+      <!-- Quick Equipment Selector -->
+      <div class="mt-4 pt-3 border-t border-neutral-200">
+        <div class="font-mono text-[9.5px] uppercase tracking-widest text-neutral-400 mb-2">Jump to Equipment</div>
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+          <button type="button" data-jump="feed" class="jump-btn py-1.5 border border-neutral-200 hover:border-neutral-900">T-101/P-101</button>
+          <button type="button" data-jump="preheater" class="jump-btn py-1.5 border border-neutral-200 hover:border-neutral-900">E-101 HX</button>
+          <button type="button" data-jump="reactor" class="jump-btn py-1.5 border border-neutral-900 bg-neutral-900 text-white">R-101</button>
+          <button type="button" data-jump="column" class="jump-btn py-1.5 border border-neutral-200 hover:border-neutral-900">C-201/VP</button>
+          <button type="button" data-jump="evap" class="jump-btn py-1.5 border border-neutral-200 hover:border-neutral-900">MEE/MVR</button>
+          <button type="button" data-jump="dryer" class="jump-btn py-1.5 border border-neutral-200 hover:border-neutral-900">ATFD/ZLD</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+  (function () {
+    const EQUIPMENT = {
+      feed: {
+        tag: 'T-101 / P-101 · AREA 100',
+        title: 'Feed Storage & Metering Skid',
+        desc: 'Dual SS-316L feedstock/catalyst tanks paired with duty-standby metering pumps (P-101A/B) and mass-flow controller FIC-101 for ±0.2% dosing precision.',
+        moc: 'SS-304 / SS-316L',
+        rating: 'ATM / 8 bar(g)',
+        loop: 'FIC-101 / FCV-101',
+        code: 'API 650 / B31.3',
+        trendUnit: 'm³/h',
+        trendBase: 5.2,
+        bullets: [
+          'Automated recipe batching & load-cell weighing',
+          'Duty + standby VFD metering pumps (zero downtime)',
+          'Integrated CIP spray-ball & hot water flush skid'
+        ]
+      },
+      preheater: {
+        tag: 'E-101 · PINCH RECOVERY',
+        title: 'Shell & Tube Pinch Pre-Heater',
+        desc: 'TEMA-R counter-current shell-and-tube exchanger recovering sensible heat from hot ZLD/MEE condensate to pre-heat cold feedstock by +52°C, slashing boiler steam load.',
+        moc: 'SS-316L Tubes',
+        rating: '10 bar(g) · 180°C',
+        loop: 'Pinch ΔT Recovery',
+        code: 'TEMA-R / ASME VIII',
+        trendUnit: 'kW',
+        trendBase: 418,
+        bullets: [
+          'Cuts live steam demand by 22–28% via heat integration',
+          'Removable U-tube / floating-head bundle for easy CIP',
+          'Hydro-tested & NDT X-ray verified in Pune works'
+        ]
+      },
+      reactor: {
+        tag: 'R-101 · AREA 200',
+        title: 'Jacketed Chemical Reactor (R-101)',
+        desc: 'ASME Section VIII Div. 1 coded agitated reactor with half-pipe limpet coil, dual-stage impellers, double mechanical seal, and cascade TIC-102 temperature control.',
+        moc: 'SS-316L / C-276',
+        rating: 'FV to 15 bar(g)',
+        loop: 'TIC-102 / PSV-101',
+        code: 'ASME VIII / IBR',
+        trendUnit: '°C',
+        trendBase: 142,
+        bullets: [
+          'Ethoxylation, Sulphonation, Betaines & Esterification',
+          'CFD-verified mixing for narrow residence-time spread',
+          'Safety interlocks: PSV-101 routed to SC-501 scrubber'
+        ]
+      },
+      column: {
+        tag: 'C-201 / VP-201 · AREA 300',
+        title: 'Distillation Column & Vacuum Skid',
+        desc: 'High-efficiency structured-packing column (C-201) with thermosiphon reboiler (E-201), overhead condenser (E-202), reflux drum (V-201), and deep vacuum skid (VP-201).',
+        moc: 'SS-316L / Duplex',
+        rating: '1 mbar – 6 bar(g)',
+        loop: 'PIC-201 / LIC-202',
+        code: 'ASME VIII / TEMA',
+        trendUnit: 'mbar',
+        trendBase: 12.4,
+        bullets: [
+          'Fractional distillation, SPDU & LLE extraction columns',
+          'Low pressure-drop structured packing for heat-sensitive cuts',
+          'Automated reflux ratio control for >99.4% overhead purity'
+        ]
+      },
+      evap: {
+        tag: 'E-301–303 / K-301 · AREA 400',
+        title: 'Triple-Effect MEE & MVR Evaporator',
+        desc: 'Falling-film multi-effect evaporator train boosted by a Mechanical Vapor Recompressor (K-301), achieving 5.4x steam economy with minimal fouling and low power draw.',
+        moc: 'Duplex 2205 / Ti',
+        rating: 'FV · 5.4x Econ',
+        loop: 'DIC-301 / LCV-301',
+        code: 'ASME VIII / TEMA',
+        trendUnit: 'Econ',
+        trendBase: 5.4,
+        bullets: [
+          'Falling film, forced circulation, ATFE & MVR configurations',
+          'Up to 70% OPEX savings vs. conventional steam evaporators',
+          'Online density control (DIC-301) for exact solids discharge'
+        ]
+      },
+      dryer: {
+        tag: 'D-401 / SC-501 / ZLD · AREA 500',
+        title: 'ATFD Dryer, Scrubber & ZLD Skid',
+        desc: 'Agitated Thin Film Dryer (D-401) converts concentrated slurry into <3.5% moisture solids, while SC-501 scrubs plant off-gas and ZLD-601 recycles 96.5% clean water.',
+        moc: 'SS-316L / Alloy 20',
+        rating: '96.5% Water Reuse',
+        loop: 'AIC-601 (TDS)',
+        code: 'CPCB / ISO 45001',
+        trendUnit: 'ppm',
+        trendBase: 38,
+        bullets: [
+          'ATFD, Rotary Vacuum Paddle, ANFD & Spray Dryers',
+          'Packed wet scrubber (SC-501) for zero-odor emissions',
+          'Online TDS analyzer (AIC-601) guaranteeing <45 ppm reuse'
+        ]
+      }
+    };
+
+    const PRESETS = {
+      surfactant: {
+        title: 'INTEGRATED ETHOXYLATION & ZLD P&ID',
+        baseFeed: 6.0,
+        heatRec: 475,
+        specPower: '24.6',
+        waterReuse: '96.5%',
+        reactor: '142°C · 4.2 bar',
+        column: '99.4% · 12 mbar',
+        evap: 'ECON: 5.4x MVR',
+        zld: 'TDS: 38 ppm',
+        focus: ['feed', 'preheater', 'reactor', 'column', 'evap', 'dryer'],
+        pick: 'reactor'
+      },
+      zld: {
+        title: 'HIGH-RECOVERY MVR / MEE ZERO LIQUID DISCHARGE P&ID',
+        baseFeed: 12.0,
+        heatRec: 640,
+        specPower: '18.2',
+        waterReuse: '98.2%',
+        reactor: 'pH 7.2 · Pre-Treat',
+        column: 'Stripper · 98.8%',
+        evap: 'ECON: 6.2x MVR',
+        zld: 'TDS: 24 ppm',
+        focus: ['feed', 'preheater', 'evap', 'dryer'],
+        pick: 'evap'
+      },
+      solvent: {
+        title: 'DEEP-VACUUM SPDU & SOLVENT RECOVERY P&ID',
+        baseFeed: 4.5,
+        heatRec: 310,
+        specPower: '21.4',
+        waterReuse: '99.2% Solv.',
+        reactor: 'Pre-Degass · 82°C',
+        column: '99.7% · 1.2 mbar',
+        evap: 'ATFE · 4.1x',
+        zld: 'VOC < 5 mg/Nm³',
+        focus: ['feed', 'preheater', 'column', 'evap'],
+        pick: 'column'
+      },
+      oil: {
+        title: 'USED OIL RE-REFINING (RRBO) VACUUM PLANT P&ID',
+        baseFeed: 7.5,
+        heatRec: 520,
+        specPower: '26.8',
+        waterReuse: 'Base Oil Grp II+',
+        reactor: 'De-Water · 135°C',
+        column: 'Thin Film · 0.8 mbar',
+        evap: 'ATFE Wiped Film',
+        zld: 'Off-Gas Scrubbed',
+        focus: ['feed', 'preheater', 'reactor', 'column', 'evap'],
+        pick: 'column'
+      }
+    };
+
+    let activePreset = 'surfactant';
+    let activeEq = 'reactor';
+    let loadPct = 88;
+    let running = true;
+
+    const PRESET_DEFAULTS = {
+      surfactant: { feed: 6.0, temp: 142, vac: 12, econ: 5.4, pressure: '4.2 bar' },
+      zld:        { feed: 12.0, temp: 96,  vac: 45, econ: 6.2, pressure: '1.8 bar' },
+      solvent:    { feed: 4.5, temp: 118, vac: 4,  econ: 4.1, pressure: '2.5 bar' },
+      oil:        { feed: 7.5, temp: 165, vac: 2,  econ: 4.6, pressure: '3.0 bar' }
+    };
+
+    const state = { feed: 6.0, temp: 142, vac: 12, econ: 5.4 };
+    const trendData = Array.from({ length: 28 }, (_, i) => Math.sin(i * 0.4) * 0.4);
+
+    const vp = document.getElementById('pidViewport');
+    const slider = document.getElementById('loadSlider');
+    const readout = document.getElementById('loadReadout');
+    const inFeed = document.getElementById('inFeed');
+    const inTemp = document.getElementById('inTemp');
+    const inVac = document.getElementById('inVac');
+    const inEcon = document.getElementById('inEcon');
+
+    function renderInspector(key) {
+      activeEq = key;
+      const eq = EQUIPMENT[key];
+      if (!eq) return;
+      document.getElementById('insTag').textContent = eq.tag;
+      document.getElementById('insTitle').textContent = eq.title;
+      document.getElementById('insDesc').textContent = eq.desc;
+      document.getElementById('insMoc').textContent = eq.moc;
+      document.getElementById('insRating').textContent = eq.rating;
+      document.getElementById('insLoop').textContent = eq.loop;
+      document.getElementById('insCode').textContent = eq.code;
+      document.getElementById('insBullets').innerHTML = eq.bullets.map(b =>
+        `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#F97316] shrink-0"></span><span>${b}</span></li>`
+      ).join('');
+
+      document.querySelectorAll('.eq-unit').forEach(el => {
+        el.classList.toggle('selected', el.dataset.eq === key);
+      });
+      document.querySelectorAll('.jump-btn').forEach(btn => {
+        const on = btn.dataset.jump === key;
+        btn.classList.toggle('bg-neutral-900', on);
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('border-neutral-900', on);
+      });
+      updateTrend(true);
+    }
+
+    function recalcAll() {
+      const p = PRESETS[activePreset];
+      const d = PRESET_DEFAULTS[activePreset];
+      const effFeed = state.feed * (loadPct / 100);
+
+      // Live thermodynamic & utility calculations
+      const liveSteam = effFeed / state.econ; // T/hr steam demand
+      const singleEffSteam = effFeed * 1.05;
+      const steamSavedThr = Math.max(0.2, singleEffSteam - liveSteam);
+      const steamPctSaved = Math.min(84, Math.round((steamSavedThr / singleEffSteam) * 100));
+
+      const zldReuseKld = Math.round(effFeed * 24 * 0.965);
+      const deltaT = Math.max(18, Math.round((state.temp - 32) * 0.48));
+      const heatRecKw = Math.round(effFeed * deltaT * 1.16); // Cp ~4.18 kJ/kgK => 1.16 kWh/T·°C
+      const specPower = (34.5 - state.econ * 2.1).toFixed(1);
+      const purity = Math.min(99.8, (99.75 - state.vac * 0.012)).toFixed(1);
+      const tds = Math.max(18, Math.round(22 + (100 - loadPct) * 0.25 + (6.5 - state.econ) * 4));
+
+      // Estimated annual utility savings (330 operating days/yr, steam ₹2,600/T + ZLD water ₹120/KL)
+      const annualInrCr = ((steamSavedThr * 24 * 330 * 2600 + zldReuseKld * 330 * 120) / 1e7).toFixed(2);
+
+      // Update slider readouts
+      document.getElementById('valFeed').textContent = `${state.feed.toFixed(1)} T/hr`;
+      document.getElementById('valTemp').textContent = `${state.temp} °C`;
+      document.getElementById('valVac').textContent = `${state.vac} mbar`;
+      document.getElementById('valEcon').textContent = `${state.econ.toFixed(1)}x`;
+      readout.textContent = `${loadPct}%`;
+
+      // Update live output KPI cards
+      document.getElementById('outSteam').textContent = `${liveSteam.toFixed(2)} T/hr`;
+      document.getElementById('outSteamSub').textContent = `-${steamPctSaved}% vs 1-Eff`;
+      document.getElementById('outZld').textContent = `${zldReuseKld} KL/d`;
+      document.getElementById('outHeat').textContent = `${heatRecKw} kW`;
+      document.getElementById('outOpex').textContent = `₹${annualInrCr} Cr/yr`;
+
+      // Sync SVG live tags & CAD title block
+      document.getElementById('tagPreheater').textContent = `ΔT +${deltaT}°C Rec.`;
+      document.getElementById('tagReactor').textContent = `${state.temp}°C · ${d.pressure}`;
+      document.getElementById('tagColumn').textContent = `${purity}% · ${state.vac} mbar`;
+      document.getElementById('tagEvap').textContent = `ECON: ${state.econ.toFixed(1)}x MVR`;
+      document.getElementById('tagZld').textContent = `TDS: ${tds} ppm`;
+      document.getElementById('zldRibbonText').textContent = `← PINCH HEAT RECOVERY (${heatRecKw} kW) & ZLD RECYCLE (${zldReuseKld} KL/D · ${tds} PPM)`;
+
+      document.getElementById('tbBalance').textContent = `FEED: ${effFeed.toFixed(2)} T/HR · STEAM: ${liveSteam.toFixed(2)} T/HR · HEAT REC: ${heatRecKw} kW`;
+      document.getElementById('tbEnergy').textContent = `SPEC. POWER: ${specPower} kWh/m³ · WATER REUSE: ${p.waterReuse}`;
+
+      // Adjust live flow animation speed proportionally to effective feed throughput
+      const norm = Math.min(1.4, Math.max(0.45, effFeed / 8.0));
+      const fSpd = (1.65 / norm).toFixed(2);
+      vp.style.setProperty('--flow-speed', `${fSpd}s`);
+      vp.style.setProperty('--vapor-speed', `${(fSpd * 0.78).toFixed(2)}s`);
+      vp.style.setProperty('--recycle-speed', `${(fSpd * 1.15).toFixed(2)}s`);
+      vp.style.setProperty('--spin-speed', `${(fSpd * 0.85).toFixed(2)}s`);
+    }
+
+    function applyPreset(key) {
+      activePreset = key;
+      const p = PRESETS[key];
+      const d = PRESET_DEFAULTS[key];
+      if (!p || !d) return;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+      document.querySelectorAll('.eq-unit').forEach(el => {
+        el.classList.toggle('dimmed', !p.focus.includes(el.dataset.eq));
+      });
+      document.getElementById('tbTitle').textContent = p.title;
+
+      state.feed = d.feed; state.temp = d.temp; state.vac = d.vac; state.econ = d.econ;
+      inFeed.value = String(d.feed);
+      inTemp.value = String(d.temp);
+      inVac.value = String(d.vac);
+      inEcon.value = String(d.econ);
+      loadPct = 88;
+      slider.value = '88';
+
+      recalcAll();
+      renderInspector(p.pick);
+    }
+
+    function updateTrend(immediate) {
+      const eq = EQUIPMENT[activeEq];
+      const noise = (Math.random() - 0.5) * 0.85;
+      if (!immediate) {
+        trendData.shift();
+        trendData.push(noise);
+      }
+      let liveBase = eq.trendBase;
+      if (activeEq === 'feed') liveBase = state.feed * (loadPct / 100);
+      else if (activeEq === 'preheater') liveBase = Math.round(state.feed * (loadPct / 100) * Math.max(18, (state.temp - 32) * 0.48) * 1.16);
+      else if (activeEq === 'reactor') liveBase = state.temp;
+      else if (activeEq === 'column') liveBase = state.vac;
+      else if (activeEq === 'evap') liveBase = state.econ;
+      else if (activeEq === 'dryer') liveBase = Math.max(18, 22 + (100 - loadPct) * 0.25 + (6.5 - state.econ) * 4);
+
+      const val = (liveBase + trendData[trendData.length - 1] * (liveBase * 0.012)).toFixed(1);
+      document.getElementById('trendValue').textContent = `${val} ${eq.trendUnit}`;
+
+      const pts = trendData.map((v, i) => {
+        const x = (i / (trendData.length - 1)) * 240;
+        const y = 27 - v * 20;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('trendLine').setAttribute('points', pts);
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.eq-unit').forEach(el => {
+      el.addEventListener('click', () => renderInspector(el.dataset.eq));
+    });
+    document.querySelectorAll('.jump-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderInspector(btn.dataset.jump));
+    });
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+    document.querySelectorAll('.layer-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chip.classList.toggle('active');
+        const layerEl = document.getElementById(chip.dataset.layer);
+        if (layerEl) layerEl.classList.toggle('layer-hidden', !chip.classList.contains('active'));
+      });
+    });
+
+    slider.addEventListener('input', e => { loadPct = Number(e.target.value); recalcAll(); });
+    inFeed.addEventListener('input', e => { state.feed = Number(e.target.value); recalcAll(); });
+    inTemp.addEventListener('input', e => { state.temp = Number(e.target.value); recalcAll(); });
+    inVac.addEventListener('input', e => { state.vac = Number(e.target.value); recalcAll(); });
+    inEcon.addEventListener('input', e => { state.econ = Number(e.target.value); recalcAll(); });
+
+    document.getElementById('resetValuesBtn').addEventListener('click', () => applyPreset(activePreset));
+    document.getElementById('simPauseBtn').addEventListener('click', e => {
+      running = !running;
+      vp.classList.toggle('paused', !running);
+      e.target.textContent = running ? 'Pause' : 'Resume';
+    });
+
+    setInterval(() => {
+      if (running) updateTrend(false);
+    }, 900);
+
+    applyPreset('surfactant');
+  })();
+  </script>
+</body>
+</html>

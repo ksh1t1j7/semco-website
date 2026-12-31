@@ -9,8 +9,11 @@ import {Heading} from '@astryxdesign/core/Heading'
 
 const read = file => readFileSync(file,'utf8')
 const icon = '<link rel="icon" type="image/png" sizes="192x192" href="media/semco-icon.png">'
+// Keep the chat module, catalogue and shared UI on the same release.
+const release=process.env.GITHUB_SHA?.slice(0,12) || 'local'
+const versionAssets=html=>html.replace(/((?:src|href)="(?:assistant\.js|navigation\.js|gallery\.js|type\.css|utilities\.css|content\.css))"/g,'$1?v='+release+'"')
 const write = (file,data) => writeFileSync('dist/'+file,
-  file.endsWith('.html') ? data.replace('</head>',icon+'</head>') : data)
+  file.endsWith('.html') ? versionAssets(data).replace('</head>',icon+'</head>') : data)
 const escape = text => String(text??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const heading = (text,level=1) => renderToStaticMarkup(createElement(Heading,{level},text))
 const pages = JSON.parse(read('semco-data/catalog.json'))
@@ -77,7 +80,9 @@ write('type.css',['reset','astryx'].map(name=>read(require.resolve('@astryxdesig
 write('content.css',read('src/content.css'))
 
 import {renderDetail} from './src/detail.mjs'
-cpSync('src/assistant.js','dist/assistant.js')
+write('assistant.js',read('src/assistant.js')
+  .replace('./catalogue.mjs','./catalogue.mjs?v='+release)
+  .replace('answers.json','answers.json?v='+release))
 import {train} from './src/catalogue.mjs'
 cpSync('src/catalogue.mjs','dist/catalogue.mjs')
 const knowledge=[]

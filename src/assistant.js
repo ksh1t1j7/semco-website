@@ -40,16 +40,22 @@ import {createAssistant} from './catalogue.mjs';
     log.scrollTop=log.scrollHeight
     return bubble
   }
-  let pendingReply=Promise.resolve()
+  let generation=0
+  let busy=false
   async function ask(q){
-    if(!q.trim())return
+    if(!q.trim() || busy)return
+    busy=true
+    const current=generation
     input.value=''
     message(q)
     const pending=message('Searching…')
     pending.className='help-answer'
-    pendingReply=pendingReply.then(()=>reply(q.trim())).catch(()=>['Please try again or ask an engineer.',engineer])
-    const [answer,...links]=await pendingReply
+    const [answer,...links]=await reply(q.trim()).catch(()=>['Please try again or ask an engineer.',engineer])
+    busy=false
     pending.remove()
+    if(current!==generation){reset();return}
+    if(log.childElementCount>42){log.children[2].remove();log.children[2].remove()}
+    if(!links.some(([,url])=>url.startsWith('https://wa.me/')))links.push(engineer)
     message(answer,links)
   }
   function show(open){
@@ -61,7 +67,7 @@ import {createAssistant} from './catalogue.mjs';
   toggle.onclick=()=>show(panel.hidden)
   $('header button').onclick=()=>show(false)
   root.onkeydown=e=>{if(e.key==='Escape')show(false)}
-  window.addEventListener('hashchange',()=>{reset();if(!panel.hidden)show(false)})
+  window.addEventListener('hashchange',()=>{generation++;reset();if(!panel.hidden)show(false)})
   $('.help-prompts').onclick=e=>{if(e.target.matches('button'))ask(e.target.textContent)}
   $('form').onsubmit=e=>{e.preventDefault();ask(input.value)}
 })()

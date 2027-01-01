@@ -33,3 +33,23 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  browser-checks:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          python3 -m http.server 8794 --bind 127.0.0.1 --directory dist &
+          npm run smoke
+      - run: npx lhci collect --staticDistDir=dist --url=http://localhost/index.html --numberOfRuns=1 --settings.chromeFlags="--no-sandbox"
+        if: always()
+      - run: npx lhci assert --config=lighthouserc.cjs
+        if: always()

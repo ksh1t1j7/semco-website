@@ -2,8 +2,7 @@ import {createElement as h} from 'react'
 import {renderToStaticMarkup as render} from 'react-dom/server'
 import {Button} from '@astryxdesign/core/Button'
 import {Heading} from '@astryxdesign/core/Heading'
-import {Theme} from '@astryxdesign/core/theme'
-import {neutralTheme} from '@astryxdesign/theme-neutral'
+import {Theme,neutralTheme} from './theme.mjs'
 import company from '../semco-data/company.json' with {type:'json'}
 
 const icons={

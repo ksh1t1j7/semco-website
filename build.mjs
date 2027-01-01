@@ -2,6 +2,7 @@ import {dirname,join} from 'node:path'
 import {readFileSync,writeFileSync,cpSync,mkdirSync,existsSync,readdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {Script} from 'node:vm'
+import {decorate,finish} from './production.mjs'
 import {marked} from 'marked'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
@@ -13,7 +14,7 @@ const icon = '<link rel="icon" type="image/png" sizes="192x192" href="media/semc
 const release=process.env.GITHUB_SHA?.slice(0,12) || 'local'
 const versionAssets=html=>html.replace(/((?:src|href)="(?:assistant\.js|navigation\.js|gallery\.js|type\.css|utilities\.css|content\.css))"/g,'$1?v='+release+'"')
 const write = (file,data) => writeFileSync('dist/'+file,
-  file.endsWith('.html') ? versionAssets(data).replace('</head>',icon+'</head>') : data)
+  file.endsWith('.html') ? decorate(file,versionAssets(data).replace('</head>',icon+'</head>'),pages) : data)
 const escape = text => String(text??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const heading = (text,level=1) => renderToStaticMarkup(createElement(Heading,{level},text))
 const pages = JSON.parse(read('semco-data/catalog.json'))
@@ -76,7 +77,8 @@ const require=createRequire(import.meta.url)
 const fonts=require.resolve('@astryxdesign/theme-neutral/fonts.css')
 write('fonts.css',read(fonts)+'\n@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url("fonts/manrope.woff2") format("woff2")}')
 cpSync(join(dirname(fonts),'fonts'),'dist/fonts',{recursive:true})
-write('type.css',['reset','astryx'].map(name=>read(require.resolve('@astryxdesign/core/'+name+'.css'))).join('\n')+'\n'+read('src/type.css'))
+write('type.css',read('src/astryx.css').replace(/@import '([^']+)';/g,(_,name)=>
+  read(name.startsWith('.')?join('src',name):require.resolve(name))))
 write('content.css',read('src/content.css'))
 
 import {renderDetail} from './src/detail.mjs'
@@ -115,7 +117,6 @@ function layout(title,content,description='',page){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${escape(title)}</title><meta name="description" content="${escape(description)}">
-  <meta property="og:image" content="https://semcogroups.com/og-image.png">
   ${sharedHead}<link rel="stylesheet" href="content.css"></head><body>
   ${pageHeader}
   <main data-division="${division?page.path.slice(1):''}" data-family="${({Company:'company',Articles:'journal','Article categories':'journal',Equipment:'equipment',Technologies:'technology',Questionnaires:'tools',Calculators:'tools'})[category]||'library'}" class="${category?'detail':'directory'}">${content}</main>${footer(page||{title:'SEMCO resources'})}
@@ -174,8 +175,7 @@ const equipment=groups.Equipment.map(p=>{
 import {Button} from '@astryxdesign/core/Button'
 import {Stack} from '@astryxdesign/core/Stack'
 import {Text} from '@astryxdesign/core/Text'
-import {Theme} from '@astryxdesign/core/theme'
-import {neutralTheme} from '@astryxdesign/theme-neutral'
+import {Theme,neutralTheme} from './src/theme.mjs'
 const h=createElement
 const company=JSON.parse(read('semco-data/company.json'))
 const hero=renderToStaticMarkup(h(Theme,{theme:neutralTheme,mode:'dark'},
@@ -211,6 +211,11 @@ write('index.html',home.replace('/*CATALOG*/ []',()=>JSON.stringify(equipment))
   .replace('<!-- ENGINEER_INVITE -->',()=>invitation())
   .replace('<!-- PROJECT_ENQUIRY -->',()=>enquiry)
   .replace('<!-- HERO_COPY -->',()=>hero).replace('<!-- COMPANY_METRICS -->',()=>companySection))
+for(const script of ['drafts.js','events.js'])write(script,read('src/'+script))
+write('terms.html',layout('Website terms | SEMCO',heading('Website terms')+
+  '<section><h2>Engineering information</h2><p>Equipment specifications, diagrams and calculations are illustrative. Confirm suitability, operating limits and safety requirements with a qualified engineer before making design or purchasing decisions.</p></section><section><h2>Enquiries</h2><p>An email draft must be sent from your email app. A request does not place an order. Prices, scope and delivery dates require written confirmation from SEMCO.</p></section><section><h2>External services</h2><p>Links to WhatsApp and the main SEMCO site open separate services. Review our <a href="privacy.html">privacy notice</a> before sharing project information.</p></section>',
+  'How to use SEMCO engineering information and submit project enquiries.'))
+finish(write)
 for(const f of readdirSync('dist').filter(f=>f.endsWith('.html'))){
   const html=read('dist/'+f)
   for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js,{filename:f})

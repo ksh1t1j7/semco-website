@@ -822,7 +822,7 @@
           const motion = matchMedia('(prefers-reduced-motion: reduce)')
           let visible = false
           function syncFilm() {
-            if (visible && !document.hidden && !motion.matches) film.play().catch(() => {})
+            if (visible && !document.hidden && !motion.matches && !navigator.connection?.saveData) film.play().catch(() => {})
             else film.pause()
           }
           new IntersectionObserver(([entry]) => {
@@ -1180,6 +1180,7 @@
           <a href="#/about" class="hover:text-paper transition-colors">About</a>
           <a href="#/contact" class="hover:text-paper transition-colors">Contact</a>
 <a href="directory.html" class="block py-2 text-sm hover:underline">All resources ↗</a>
+          <a href="privacy.html">Privacy</a> <a href="terms.html">Terms of use</a>
         </div>
       </div>
       <div class="mt-14 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-neutral-400">
@@ -1215,7 +1216,7 @@
   </div>
 
   <!-- Quote Modal -->
-  <div id="quoteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+  <div id="quoteModal" role="dialog" aria-modal="true" aria-label="Request a project quote" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
     <div class="bg-paper max-w-lg w-full overflow-hidden border border-hairline shadow-2xl">
       <div class="px-6 py-4 bg-ink text-paper flex items-center justify-between">
         <div>
@@ -1297,7 +1298,7 @@
     }).observe(film);
     document.addEventListener('visibilitychange',updateFilm);
     function updateFilm(){
-      if(!heroVisible || document.hidden || motionPreference.matches || getRoute() !== '/') film.pause();
+      if(!heroVisible || document.hidden || motionPreference.matches || navigator.connection?.saveData || getRoute() !== '/') film.pause();
       else film.play().catch(()=>{});
     }
     motionPreference.addEventListener('change',updateFilm);
@@ -1496,11 +1497,19 @@
     document.getElementById('quoteShortlistBtn').addEventListener('click', () => { const names = EQUIPMENT.filter(e => shortlist.has(e.id)).map(e => e.name); closeShortlist(); openModal(names.length ? names.join(', ') : 'Turnkey Process Plant'); });
 
     const modal = document.getElementById('quoteModal'), topicSelect = document.getElementById('qTopic'), notesInput = document.getElementById('qNotes');
+    let returnFocus;
     function openModal(topic = '') {
+      returnFocus = document.activeElement;
       if (topic) { const m = Array.from(topicSelect.options).find(o => o.text === topic); if (m) topicSelect.value = topic; else notesInput.value = `Interested in: ${topic}\n`; }
       modal.classList.remove('hidden'); modal.classList.add('flex'); document.getElementById('qName').focus();
     }
-    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); returnFocus?.focus(); returnFocus=null; };
+    modal.addEventListener('keydown', e => {
+      if(e.key !== 'Tab')return;
+      const items = modal.querySelectorAll('button,input,select,textarea,a[href]');
+      const first = items[0], last = items[items.length-1];
+      if(document.activeElement === (e.shiftKey ? first : last)){e.preventDefault();(e.shiftKey ? last : first).focus();}
+    });
     document.getElementById('closeQuoteModal').addEventListener('click', closeModal);
     document.getElementById('cancelQuoteBtn').addEventListener('click', closeModal);
     modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
@@ -1512,16 +1521,8 @@
       const t = document.getElementById('toast'); t.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
     }
-    document.getElementById('quoteForm').addEventListener('submit', event => {
-      event.preventDefault();
-      const body=['qNotes','qName','qEmail'].map(id=>document.getElementById(id).value.trim()).join('\r\n');
-      location.href='mailto:enquiry@semcogroups.com?subject='+encodeURIComponent('Quote request — '+topicSelect.value)+'&body='+encodeURIComponent(body);
-    });
-    document.getElementById('inlineContactForm').addEventListener('submit', event => {
-      event.preventDefault();
-      const body=['cMsg','cName','cEmail','cPhone'].map(id=>document.getElementById(id).value.trim()).join('\r\n');
-      location.href='mailto:enquiry@semcogroups.com?subject=Project%20enquiry&body='+encodeURIComponent(body);
-    });
+
+
 
     // Scroll down button on hero
     const scrollToWorkflowBtn = document.getElementById('scrollToWorkflowBtn');
@@ -1675,17 +1676,7 @@
       setTimeout(updateManifesto, 120);
     })();
 
-    document.getElementById('projectEnquiry').addEventListener('submit', event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const fields = new FormData(form);
-      const body = [
-        fields.get('message').trim(), '',
-        fields.get('name').trim(), fields.get('email').trim(), fields.get('phone').trim()
-      ].join('\r\n');
-      const recipient = document.querySelector('.enquiry a[href^="mailto:"]').href;
-      location.href = recipient + '?subject=Project%20enquiry&body=' + encodeURIComponent(body);
-    });
+
 
     // Header interactions are shared across all pages.
 
@@ -1697,5 +1688,6 @@
     if(location.search==='?shortlist')document.getElementById('openShortlistBtn').click();
   </script>
   <script defer src="navigation.js"></script>
+<script defer src="drafts.js"></script>
 </body>
 </html>

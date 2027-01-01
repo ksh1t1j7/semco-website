@@ -365,3 +365,8 @@ body:has(:is(#shortlistDrawer,#quoteModal):not(.hidden)){overflow:hidden}
   #pageButtons button{min-height:44px;min-width:44px}
   #pageButtons .font-mono:not([aria-current]){display:none}
 }
+:where(html:not([data-theme])) {color-scheme:light}
+#quoteModal>div{max-height:90dvh;overflow:auto}
+form .draft-notice,form .draft-status{font:400 .875rem/1.5 Figtree,sans-serif;overflow-wrap:anywhere;grid-column:1/-1}
+form .draft-status:empty{display:none}
+form .draft-notice a,form .draft-status button{text-decoration:underline;text-underline-offset:.2em}

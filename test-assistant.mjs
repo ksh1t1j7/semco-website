@@ -28,6 +28,13 @@ for(const [q,expected] of examples){
 }
 for(const file of readdirSync('dist').filter(f=>f.endsWith('.html'))){
   const html=readFileSync('dist/'+file,'utf8')
+  assert.ok(html.includes('rel="canonical"'),file)
+  assert.ok(!/src="https:\/\/semcogroups\.com\//.test(html),file)
+  JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+  if(html.includes('id="siteHeader"')){
+    assert.ok(html.includes('data-astryx-theme="neutral"'),file)
+    assert.ok(html.includes('href="privacy.html"') && html.includes('href="terms.html"'),file)
+  }
   assert.ok(!html.match(/<header id="siteHeader"[\s\S]*?<\/header>/)?.[0].includes('openShortlistBtn'),file)
 }
 console.log('Assistant conversations and shared headers passed')

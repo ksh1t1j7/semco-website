@@ -3,6 +3,12 @@
 
 # Privacy notice
 
+## GitHub Pages preview
+
+GitHub hosts this preview. The contact and quote forms prepare a draft in your email application. SEMCO receives your message only if you send it. The catalogue assistant processes questions in your browser. Saved equipment stays in this browser until you clear the shortlist or site data.
+
+This preview does not use advertising or analytics cookies. Links to WhatsApp and the main SEMCO website open separate services. The information below describes SEMCO’s main website and how SEMCO handles enquiries it receives.
+
 ## Who we are
 
 This website is run by SEMCORP Process and Vacuum Systems Pvt Ltd ("SEMCO"), Office No. 302, 3rd Floor, ACE AURUM II, Opp. Sentosa Resort, Ravet, Pimpri-Chinchwad, Pune - 412101, Maharashtra, India.

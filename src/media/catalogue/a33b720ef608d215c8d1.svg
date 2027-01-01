@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 860" role="img" aria-labelledby="t d" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">A 10% equipment discount saves about 3% of the plant; two months of delay can cost more</title>
+  <desc id="d">A Rs 20 crore plant drawn to scale: Rs 6 crore of equipment and Rs 14 crore of everything else. A 10% equipment discount is Rs 60 lakh, 3% of the plant. Two months of late start-up at Rs 40 lakh a month is Rs 80 lakh.</desc>
+  <rect width="800" height="860" fill="#ffffff"/>
+
+  <text x="40" y="64" font-size="36" font-weight="800" fill="#0b311a">A 10% equipment discount</text>
+  <text x="40" y="108" font-size="36" font-weight="800" fill="#0b311a">saves about 3% of the plant</text>
+  <text x="40" y="146" font-size="22" fill="#4b5563">Illustrative ₹20 crore process plant, drawn to scale</text>
+
+  <!-- Bar 1: the plant, 720 px = Rs 20 crore -->
+  <text x="40" y="206" font-size="22" font-weight="700" fill="#111827">Installed cost: ₹20 crore</text>
+  <rect x="40" y="222" width="720" height="76" rx="8" fill="#d9f2e3"/>
+  <rect x="40" y="222" width="216" height="76" rx="8" fill="#1a6535"/>
+  <rect x="234.4" y="222" width="21.6" height="76" fill="#f59e0b"/>
+  <text x="56" y="252" font-size="20" font-weight="700" fill="#ffffff">Equipment</text>
+  <text x="56" y="280" font-size="22" font-weight="800" fill="#ffffff">₹6 cr</text>
+  <text x="276" y="252" font-size="20" font-weight="700" fill="#155428">Everything else</text>
+  <text x="276" y="280" font-size="22" font-weight="800" fill="#155428">₹14 cr</text>
+  <text x="276" y="328" font-size="18" fill="#374151">piping, structure, electricals, instruments,</text>
+  <text x="276" y="352" font-size="18" fill="#374151">erection, engineering, commissioning</text>
+
+  <!-- callout to discount sliver -->
+  <path d="M245 298 L245 392" stroke="#b45309" stroke-width="2.5"/>
+  <circle cx="245" cy="392" r="5" fill="#b45309"/>
+  <text x="40" y="428" font-size="24" font-weight="800" fill="#92400e">10% off the equipment = ₹60 lakh,</text>
+  <text x="40" y="460" font-size="24" font-weight="800" fill="#92400e">3% of the plant</text>
+
+  <line x1="40" y1="500" x2="760" y2="500" stroke="#e5e7eb" stroke-width="2"/>
+
+  <!-- Panel 2: 600 px = Rs 80 lakh -->
+  <text x="40" y="552" font-size="28" font-weight="800" fill="#0b311a">Now set it against a late start-up</text>
+  <text x="40" y="586" font-size="20" fill="#4b5563">Larger scale. The plant is meant to earn ₹40 lakh a month.</text>
+
+  <text x="40" y="636" font-size="22" font-weight="700" fill="#111827">Discount from splitting the order</text>
+  <rect x="40" y="650" width="450" height="48" rx="6" fill="#f59e0b"/>
+  <text x="506" y="683" font-size="26" font-weight="800" fill="#92400e">₹60 lakh</text>
+
+  <text x="40" y="738" font-size="22" font-weight="700" fill="#111827">Two months' late start-up</text>
+  <rect x="40" y="752" width="600" height="48" rx="6" fill="#b91c1c"/>
+  <text x="656" y="785" font-size="26" font-weight="800" fill="#991b1b">₹80 lakh</text>
+
+  <text x="40" y="836" font-size="16" fill="#6b7280">Round, illustrative numbers. Break-even delay: 1.5 months. semcogroups.com</text>
+</svg>

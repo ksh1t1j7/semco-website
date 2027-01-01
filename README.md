@@ -6,4 +6,8 @@ Edit the homepage in `src/home.html` and the Three.js viewer in `src/plant.html`
 
 For GitHub Pages select GitHub Actions in Settings → Pages. Push to main or run SEMCO Pages manually. The workflow publishes only dist. Keep the source archive private if it should not be visible in the repository.
 
-The snapshot contains page text and external image references. The original site supplies interactive calculators, gated downloads, form processing and remote images. The prototype's enquiry forms remain demos. Before switching the original domain, migrate those services and media or replace their URLs with a separate working host. Three.js, Tailwind, Lucide and fonts currently use external CDNs.
+GitHub Pages is a noindex preview. Before any domain change, review the base URL and indexing settings in production.mjs, the original calculators, questionnaires, hosted quote links and gated downloads. Confirm privacy and terms wording with SEMCO. The three local forms only create drafts. Email delivery is up to the visitor. Local semco:event events include only a name and are neither stored nor transmitted.
+
+The approved catalogue images are mapped by src/images.json. To refresh from the original site, build first and run node media.mjs against a build without the image map, then rebuild. The neutral Astryx theme is applied by React createElement during static rendering. The CLI may miss that syntax. The output tests check theme attributes on every shared header page.
+
+To run browser tests, serve dist at 127.0.0.1 port 8794 and run npm run smoke with Chrome installed. GitHub runs browser checks separately from the Pages deployment.
